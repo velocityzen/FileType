@@ -1,0 +1,124 @@
+import BytesReader
+import Foundation
+import Testing
+
+@testable import FileType
+
+/// The checks that read more than a signature.
+@Suite("Checks")
+struct CheckTests {
+    // MARK: Illustrator
+
+    private func pdf(size: Int, privateDataAt offset: Int? = nil) -> Data {
+        var data = Data("%PDF-1.7\n".utf8) + Data(repeating: 0x20, count: size - 9)
+        if let offset {
+            data.replaceSubrange(offset..<offset + 13, with: Data("AIPrivateData".utf8))
+        }
+        return data
+    }
+
+    @Test(
+        "the private data of Illustrator can be anywhere after the first lines",
+        arguments: [
+            (1_349, .pdf), (1_350, .ai), (1_350 + 65_536 - 6, .ai), (20_000_000 - 13, .ai),
+        ] as [(Int, FileTypeExtension)])
+    func illustrator(offset: Int, expected: FileTypeExtension) {
+        // The file is larger than the limit of 16 MB for the other checks
+        #expect(
+            FileType.detect(in: pdf(size: 20_000_000, privateDataAt: offset))?.type == expected)
+    }
+
+    @Test("a PDF without private data is a PDF, also if it is short", arguments: [9, 1_400])
+    func plainPDF(size: Int) {
+        #expect(FileType.detect(in: pdf(size: size))?.type == .pdf)
+    }
+
+    // MARK: asar
+
+    private func asar(header: String, size: Int? = nil) -> Data {
+        let size = UInt32(size ?? header.utf8.count)
+        return Data([4, 0, 0, 0]) + Data(count: 8)
+            + withUnsafeBytes(of: size.littleEndian) { Data($0) } + Data(header.utf8)
+    }
+
+    @Test("the header of an asar archive has a list of files")
+    func asarHeader() {
+        #expect(FileType.detect(in: asar(header: "{\"files\":{\"a\":{}}}"))?.type == .asar)
+        #expect(FileType.detect(in: asar(header: "{\"folders\":{}}")) == nil)
+        #expect(FileType.detect(in: asar(header: "[\"files\"]")) == nil)
+        #expect(FileType.detect(in: asar(header: "{\"files\":{}}", size: 100)) == nil)
+        #expect(FileType.detect(in: asar(header: "{\"files\":{}}", size: Int(UInt32.max))) == nil)
+    }
+
+    @Test("the header of an asar archive has a limit of 8 MB")
+    func asarLimit() {
+        let header = { (size: Int) in
+            let start = "{\"files\":{}"
+            return start + String(repeating: " ", count: size - start.count - 1) + "}"
+        }
+        let limit = 8 * 1024 * 1024
+        #expect(FileType.detect(in: asar(header: header(limit)))?.type == .asar)
+        #expect(FileType.detect(in: asar(header: header(limit + 1))) == nil)
+    }
+
+    // MARK: Text formats
+
+    private static let manifests: [(String, FileTypeExtension)] = [
+        ("<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\"/>", .mpd),
+        ("\n <?xml version=\"1.0\"?>\n<!-- a <MPX> --><!DOCTYPE MPD>\n<dash:MPD>", .mpd),
+        ("<SmoothStreamingMedia MajorVersion=\"2\">", .ism),
+        ("#EXTM3U\r\n#EXT-X-VERSION:3\r\n", .m3u),
+        ("#extm3u\n#ext-x-version:3\n", .m3u),
+    ]
+
+    @Test("a manifest is recognized in each encoding", arguments: manifests)
+    func encodings(text: String, expected: FileTypeExtension) {
+        let little = Data(utf16(text, .little)), big = Data(utf16(text, .big))
+        for bytes in [
+            Data(text.utf8), Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8),
+            Data([0xFF, 0xFE]) + little, Data([0xFE, 0xFF]) + big,
+        ] {
+            #expect(FileType.detect(in: bytes)?.type == expected, "\(Array(bytes.prefix(4)))")
+        }
+    }
+
+    @Test(
+        "other text is no manifest",
+        arguments: [
+            "", " ", "<", "<?xml", "<!-- MPD", "<MPDX>", "<a><MPD>", "MPD", "#EXTM3U",
+            "#EXTM3U\n#EXTINF:1,a\na.mp3", " x #EXTM3U #EXT-X-",
+        ])
+    func otherText(text: String) {
+        let bytes = Data(text.utf8)
+        #expect(manifestFormat(ByteSection(ByteReader(bytes))) == .success(nil))
+    }
+
+    @Test("a character that the end of the start cuts is no error", arguments: 0...3)
+    func cutCharacter(offset: Int) {
+        // The comment ends after the start that a detection reads, so the element is before it
+        let start = "<MPD><!--"
+        let padding = String(repeating: " ", count: manifestStartSize - start.count - offset)
+        let text = start + padding + "😀 --></MPD>"
+        #expect(FileType.detect(in: Data(text.utf8))?.type == .mpd)
+    }
+
+    @Test("many comments in a manifest do not use up the stack")
+    func manyComments() {
+        let text = String(repeating: "<!>", count: manifestStartSize / 3)
+        #expect(manifestFormat(ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
+    }
+
+    // MARK: Cost
+
+    @Test("a damaged file cannot make a check read more than the limit")
+    func circles() {
+        // A PNG with one million empty chunks
+        let chunk = Data([0, 0, 0, 0]) + Data("tEXt".utf8) + Data(count: 4)
+        var png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        for _ in 0..<1_000_000 { png += chunk }
+        #expect(FileType.detect(in: png) == nil)
+        #expect(
+            FileType.detect(in: png.prefix(12 * 1_000 + 8) + chunk.prefix(4) + Data("IDAT".utf8))?
+                .type == .png)
+    }
+}

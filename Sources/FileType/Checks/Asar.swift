@@ -3,9 +3,10 @@ import Foundation
 
 /// The limit on the size of the header, in bytes.
 ///
-/// The header describes each file in the archive with about 100 bytes, so this is enough for about
-/// 80,000 files. The size comes from the file, and four bytes are a weak signature. Without a limit,
-/// a file of another format could make this read many megabytes.
+/// The header has about 270 bytes for each file in the archive, so this is enough for about 30,000
+/// files. The largest one in the apps that we looked at has 1.8 MB for 6,700 files. The limit is
+/// there because the size comes from the file and four bytes are a weak signature. Without it, a
+/// file of another format could make this read many megabytes.
 private let maximumHeaderSize = 8 * 1024 * 1024
 
 /// The JSON at the start of an asar archive.
