@@ -18,7 +18,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/velocityzen/Bytes", from: "0.2.0"),
+        .package(url: "https://github.com/velocityzen/Bytes", from: "0.3.0"),
         .package(url: "https://github.com/velocityzen/fp-swift", from: "4.9.0"),
         .package(url: "https://github.com/velocityzen/fp-swift-bracket", from: "3.0.3"),
         // Property-based tests. Only a test target uses this package.
