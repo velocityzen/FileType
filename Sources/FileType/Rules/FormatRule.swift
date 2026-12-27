@@ -19,8 +19,8 @@ struct FormatRule: Sendable {
     /// Finds the format in the contents of a file, or `nil` if it is none that the check knows.
     ///
     /// A check does not look at its offsets before it uses them. A read outside the file fails
-    /// with ``ReadError/damaged``, and then the rule does not match.
-    typealias Check = @Sendable (ByteSection) -> Result<Format?, ReadError>
+    /// with ``ByteReaderError/damaged``, and then the rule does not match.
+    typealias Check = @Sendable (ByteSection) -> Result<Format?, ByteReaderError>
 
     /// Makes a rule for a format that its signature alone identifies.
     init(_ format: Format, _ signature: Signature) {
@@ -81,7 +81,7 @@ extension FormatRule {
     /// A file can have the signature of a format and be damaged after it. Then this rule does not
     /// match, and a later rule can still find a more general format. The result is a failure only
     /// if the file cannot be read.
-    fileprivate func format(of file: ByteSection) -> Result<Format?, ReadError> {
+    fileprivate func format(of file: ByteSection) -> Result<Format?, ByteReaderError> {
         switch decision {
             case .signature(let format): .success(format)
             case .check(_, let check):
@@ -100,16 +100,22 @@ extension [FormatRule] {
     ///
     /// - Returns: The format, or `nil` if no rule matches. The result is a failure if the file
     ///   cannot be read.
-    func format(of file: ByteSection) -> Result<Format?, ReadError> {
+    func format(of file: ByteSection) -> Result<Format?, ByteReaderError> {
         file.contentAfterID3Header()
             .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
     }
 
-    private func firstMatch(in file: ByteSection) -> Result<Format?, ReadError> {
-        file.read(at: 0, upTo: FormatRule.longestSignature).flatMap { start in
-            firstValue { rule in
-                rule.signature.matches(start.bytes) ? rule.format(of: file) : .success(nil)
+    private func firstMatch(in file: ByteSection) -> Result<Format?, ByteReaderError> {
+        file.decode(at: 0, upTo: FormatRule.longestSignature) { start in
+            // A loop, because a closure cannot use the span
+            for rule in self where rule.signature.matches(start) {
+                switch rule.format(of: file) {
+                    case .success(nil): continue
+                    case let result: return result
+                }
             }
+            return .success(nil)
         }
+        .flatMap(\.self)
     }
 }

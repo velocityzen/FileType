@@ -42,10 +42,9 @@ extension Signature {
         switch self {
             case .bytes(let bytes, let offset): return start.hasBytes(bytes, at: offset)
             case .byte(let range, let offset):
-                return start.integer(UInt8.self, at: offset, .big).map(range.contains) ?? false
+                return start.byte(at: offset).map(range.contains) ?? false
             case .bits(let value, let mask, let offset):
-                return start.integer(UInt8.self, at: offset, .big).map { $0 & mask == value }
-                    ?? false
+                return start.byte(at: offset).map { $0 & mask == value } ?? false
             case .size(let range): return range.contains(start.byteCount)
             // These are loops, because a closure cannot use the span
             case .all(let parts):
@@ -77,6 +76,11 @@ extension Signature: ExpressibleByStringLiteral {
 }
 
 extension RawSpan {
+    fileprivate func byte(at offset: Int) -> UInt8? {
+        // The order says nothing about one byte
+        integer(UInt8.self, at: offset, order: .bigEndian)
+    }
+
     fileprivate func hasBytes(_ bytes: [UInt8], at offset: Int) -> Bool {
         guard bytes.count <= byteCount - offset else {
             return false

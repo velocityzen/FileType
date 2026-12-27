@@ -17,13 +17,13 @@ private struct AsarHeader: Decodable {
 }
 
 /// Recognizes an asar archive by the list of files in its header.
-func asarFormat(_ file: ByteSection) -> Result<Format?, ReadError> {
-    file.integer(UInt32.self, at: 12, .little).flatMap { size in
+func asarFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+    file.integer(UInt32.self, at: 12, order: .littleEndian).flatMap { size in
         guard size <= maximumHeaderSize else {
             return .success(nil)
         }
         return file.read(at: 16, count: Int(size)).map { json in
-            (try? JSONDecoder().decode(AsarHeader.self, from: json)).map { _ in .asar }
+            (try? JSONDecoder().decode(AsarHeader.self, from: Data(json))).map { _ in .asar }
         }
     }
 }

@@ -26,7 +26,7 @@ extension FormatRule {
         .any([
             "<?xml ",
             [0xEF, 0xBB, 0xBF, 0x3C, 0x3F, 0x78, 0x6D, 0x6C],
-            .bytes([0xFE, 0xFF] + utf16("<?xml", .big), at: 0),
-            .bytes([0xFF, 0xFE] + utf16("<?xml", .little), at: 0),
+            .bytes([0xFE, 0xFF] + utf16("<?xml", .bigEndian), at: 0),
+            .bytes([0xFF, 0xFE] + utf16("<?xml", .littleEndian), at: 0),
         ]))
 }

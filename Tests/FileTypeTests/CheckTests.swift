@@ -73,7 +73,7 @@ struct CheckTests {
 
     @Test("a manifest is recognized in each encoding", arguments: manifests)
     func encodings(text: String, expected: FileTypeExtension) {
-        let little = Data(utf16(text, .little)), big = Data(utf16(text, .big))
+        let little = Data(utf16(text, .littleEndian)), big = Data(utf16(text, .bigEndian))
         for bytes in [
             Data(text.utf8), Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8),
             Data([0xFF, 0xFE]) + little, Data([0xFE, 0xFF]) + big,

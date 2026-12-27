@@ -11,7 +11,7 @@ let zipContentFormats: [Format] = [
 /// Finds the format of the content of a ZIP archive.
 ///
 /// This has three steps: read the entries, collect the evidence, and decide.
-func zipFormat(_ archive: ByteSection) -> Result<Format?, ReadError> {
+func zipFormat(_ archive: ByteSection) -> Result<Format?, ByteReaderError> {
     zipEntries(in: archive)
         .flatMap { entries in ZipEvidence.collect(from: entries, in: archive) }
         .map(\.format)
@@ -40,7 +40,7 @@ extension ZipEvidence {
     /// name does not cost more than a correct one.
     static func collect(
         from entries: [ZipEntry], in archive: ByteSection
-    ) -> Result<ZipEvidence, ReadError> {
+    ) -> Result<ZipEvidence, ByteReaderError> {
         text(of: "mimetype", entries, archive).flatMap { mimeType in
             text(of: "[Content_Types].xml", entries, archive).map { contentTypes in
                 ZipEvidence(
@@ -58,7 +58,7 @@ extension ZipEvidence {
 
     private static func text(
         of name: String, _ entries: [ZipEntry], _ archive: ByteSection
-    ) -> Result<String?, ReadError> {
+    ) -> Result<String?, ByteReaderError> {
         entries.first { $0.name == name }?.text(in: archive) ?? .success(nil)
     }
 

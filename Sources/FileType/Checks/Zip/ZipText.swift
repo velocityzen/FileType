@@ -10,7 +10,7 @@ extension ZipEntry {
     /// Reads the entry as text.
     ///
     /// - Returns: The text, or `nil` if the entry is damaged, too large, or not text in UTF-8.
-    func text(in archive: ByteSection) -> Result<String?, ReadError> {
+    func text(in archive: ByteSection) -> Result<String?, ByteReaderError> {
         guard compressedSize <= maximumTextSize, size <= maximumTextSize else {
             return .success(nil)
         }
@@ -22,25 +22,31 @@ extension ZipEntry {
                     default: .failure(.damaged)
                 }
             }
-            .map { $0.text(.utf8) }
+            .map { $0.span.bytes.text(encoding: .utf8) }
             .ignoringDamage()
     }
 
     /// Reads the bytes of the entry as the archive has them.
-    private func compressedBytes(in archive: ByteSection) -> Result<Data, ReadError> {
-        let headerSize = 30
-        return archive.read(at: headerOffset, count: headerSize).flatMap { header in
-            guard header.integer(UInt32.self, at: 0, .little) == 0x0403_4B50,
-                let nameLength = header.integer(UInt16.self, at: 26, .little),
-                let extraLength = header.integer(UInt16.self, at: 28, .little)
-            else {
-                return .failure(.damaged)
-            }
-            return archive.read(
-                at: headerOffset + headerSize + Int(nameLength) + Int(extraLength),
-                count: compressedSize)
-        }
+    private func compressedBytes(in archive: ByteSection) -> Result<[UInt8], ByteReaderError> {
+        archive.decode(at: headerOffset, upTo: localHeaderSize, contentOffset(inLocalHeader:))
+            .flatMap { .fromOptional($0, error: .damaged) }
+            .flatMap { archive.read(at: headerOffset + $0, count: compressedSize) }
     }
+}
+
+/// The number of bytes in the header in front of an entry, without the name.
+private let localHeaderSize = 30
+
+/// Returns the number of bytes between the start of a header and the content of the entry, or
+/// `nil` if the header is cut or has another signature.
+private func contentOffset(inLocalHeader header: RawSpan) -> Int? {
+    guard header.integer(UInt32.self, at: 0, order: .littleEndian) == 0x0403_4B50,
+        let nameLength = header.integer(UInt16.self, at: 26, order: .littleEndian),
+        let extraLength = header.integer(UInt16.self, at: 28, order: .littleEndian)
+    else {
+        return nil
+    }
+    return localHeaderSize + Int(nameLength) + Int(extraLength)
 }
 
 /// Restores the original bytes of a compressed entry.
@@ -48,9 +54,9 @@ extension ZipEntry {
 /// - Parameters:
 ///   - bytes: The compressed bytes, without the header of a zlib stream.
 ///   - size: The number of original bytes. If there are more, the result is a failure.
-private func inflate(_ bytes: Data, size: Int) -> Result<Data, ReadError> {
+private func inflate(_ bytes: [UInt8], size: Int) -> Result<[UInt8], ByteReaderError> {
     guard size > 0 else {
-        return .success(Data())
+        return .success([])
     }
     var stream = z_stream()
     // A negative number of bits means that there is no zlib header
@@ -62,17 +68,16 @@ private func inflate(_ bytes: Data, size: Int) -> Result<Data, ReadError> {
     }
     defer { inflateEnd(&stream) }
 
-    var output = Data(count: size)
-    let status = bytes.withUnsafeBytes { input in
-        output.withUnsafeMutableBytes { output in
-            stream.next_in = UnsafeMutablePointer(
-                mutating: input.bindMemory(to: Bytef.self).baseAddress)
+    var status = Z_OK
+    let output = [UInt8](unsafeUninitializedCapacity: size) { output, count in
+        status = bytes.withUnsafeBufferPointer { input in
+            stream.next_in = UnsafeMutablePointer(mutating: input.baseAddress)
             stream.avail_in = uInt(input.count)
-            stream.next_out = output.bindMemory(to: Bytef.self).baseAddress
-            stream.avail_out = uInt(output.count)
+            stream.next_out = output.baseAddress
+            stream.avail_out = uInt(size)
             return FTZlib.inflate(&stream, Z_FINISH)
         }
+        count = Int(stream.total_out)
     }
-    return status == Z_STREAM_END
-        ? .success(output.prefix(Int(stream.total_out))) : .failure(.damaged)
+    return status == Z_STREAM_END ? .success(output) : .failure(.damaged)
 }

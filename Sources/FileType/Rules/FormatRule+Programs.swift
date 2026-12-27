@@ -31,7 +31,7 @@ extension FormatRule {
             ["\n", "\r\n"].map { lineBreak in
                 .bytes(
                     [0xFF, 0xFE]
-                        + utf16("Windows Registry Editor Version 5.00" + lineBreak, .little),
+                        + utf16("Windows Registry Editor Version 5.00" + lineBreak, .littleEndian),
                     at: 0)
             }))
     static let wasm = FormatRule(.wasm, "\0asm")
@@ -42,8 +42,8 @@ func utf16(_ text: String, _ order: ByteOrder) -> [UInt8] {
     text.utf16.flatMap { unit in
         let (high, low) = (UInt8(unit >> 8), UInt8(unit & 0xFF))
         return switch order {
-            case .big: [high, low]
-            case .little: [low, high]
+            case .bigEndian: [high, low]
+            case .littleEndian: [low, high]
         }
     }
 }

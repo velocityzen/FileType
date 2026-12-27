@@ -44,7 +44,9 @@ struct FileTests {
     @Test("a file that is missing is an error")
     func missingFile() {
         let url = URL.temporaryDirectory.appending(path: "filetype-tests-\(UUID().uuidString)")
-        #expect(FileType.read(from: url) == .failure(.unreadable("no such file or directory")))
+        #expect(
+            FileType.read(from: url)
+                == .failure(.unreadable("no such file or directory", code: .ENOENT)))
     }
 
     @Test("a folder is an error")
@@ -60,7 +62,9 @@ struct FileTests {
         try withTemporaryFile(Data("GIF89a".utf8)) { url in
             try FileManager.default.setAttributes(
                 [.posixPermissions: 0], ofItemAtPath: url.path(percentEncoded: false))
-            #expect(FileType.read(from: url) == .failure(.unreadable("permission denied")))
+            #expect(
+                FileType.read(from: url)
+                    == .failure(.unreadable("permission denied", code: .EACCES)))
         }
     }
 
@@ -96,7 +100,7 @@ struct FileTests {
         #expect(try FileType.detect(using: fileHandle)?.type == .jpg)
         #expect(try FileType.detect(using: fileHandle, matching: .image)?.type == .jpg)
         #expect(try FileType.detect(using: fileHandle, matching: [.audio]) == nil)
-        #expect(throws: ReadError.unreadable("it is not a file")) {
+        #expect(throws: ByteReaderError.unreadable("it is not a file")) {
             try FileType.detect(contentsOf: Fixtures.directory)
         }
     }

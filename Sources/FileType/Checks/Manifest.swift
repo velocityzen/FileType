@@ -8,8 +8,8 @@ let manifestStartSize = 16_384
 ///
 /// The start of the file decides. A character that is cut at the end of the start is not an error,
 /// and a character that is not valid is not an error either.
-func manifestFormat(_ file: ByteSection) -> Result<Format?, ReadError> {
-    file.read(at: 0, upTo: manifestStartSize).map { start in
+func manifestFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+    file.decode(at: 0, upTo: manifestStartSize) { start in
         let text = String(startOfTextFile: start).drop(while: \.isWhitespace)
         if text.prefix(7).uppercased() == "#EXTM3U" {
             // Other playlists start with the same line, but do not have the tags for streams
@@ -26,20 +26,25 @@ func manifestFormat(_ file: ByteSection) -> Result<Format?, ReadError> {
 extension String {
     /// Decodes the start of a text file. The mark at the start of the file gives the encoding, and
     /// a file without a mark is UTF-8.
-    fileprivate init(startOfTextFile start: Data) {
-        switch (start.first, start.dropFirst().first) {
-            case (0xFF, 0xFE): self.init(utf16: start.dropFirst(2), .little)
-            case (0xFE, 0xFF): self.init(utf16: start.dropFirst(2), .big)
-            case (0xEF, 0xBB): self.init(decoding: start.dropFirst(3), as: UTF8.self)
-            default: self.init(decoding: start, as: UTF8.self)
+    fileprivate init(startOfTextFile start: RawSpan) {
+        switch start.integer(UInt16.self, at: 0, order: .bigEndian) {
+            case 0xFFFE: self.init(utf16: start.extracting(droppingFirst: 2), .littleEndian)
+            case 0xFEFF: self.init(utf16: start.extracting(droppingFirst: 2), .bigEndian)
+            case 0xEFBB: self.init(repairing: start.extracting(droppingFirst: 3))
+            default: self.init(repairing: start)
         }
     }
 
-    private init(utf16 bytes: Data, _ order: ByteOrder) {
-        let units = (0..<bytes.count / 2).lazy.compactMap { index in
-            bytes.integer(UInt16.self, at: index * 2, order)
+    private init(utf16 bytes: RawSpan, _ order: ByteOrder) {
+        var units: [UInt16] = []
+        units.reserveCapacity(bytes.byteCount / 2)
+        // A loop, because a closure cannot use the span
+        for offset in stride(from: 0, to: bytes.byteCount, by: 2) {
+            if let unit = bytes.integer(UInt16.self, at: offset, order: order) {
+                units.append(unit)
+            }
         }
-        self.init(decoding: Array(units), as: UTF16.self)
+        self.init(decoding: units, as: UTF16.self)
     }
 }
 

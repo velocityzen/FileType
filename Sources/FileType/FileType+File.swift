@@ -3,7 +3,7 @@ import FPBracket
 import Foundation
 
 // The caller can look at an error without an import of the package that defines it
-@_exported import enum Bytes.ReadError
+@_exported import enum Bytes.ByteReaderError
 
 extension FileType {
     /// Finds the type of the file at a URL.
@@ -24,10 +24,10 @@ extension FileType {
     ///   - url: The URL of a file on this device. Symbolic links are followed.
     ///   - groups: The MIME groups to look for. The default looks for all types.
     /// - Returns: The type, or `nil` if the library does not know it. The result is
-    ///   ``ReadError/unreadable(_:)`` if there is no such file, or if it cannot be read.
+    ///   ``ByteReaderError/unreadable(_:code:)`` if there is no such file, or if it cannot be read.
     public static func read(
         from url: URL, matching groups: [FileTypeMIMEGroup]? = nil
-    ) -> Result<FileType?, ReadError> {
+    ) -> Result<FileType?, ByteReaderError> {
         // The path of a web address can also be the path of a file on this device
         guard url.isFileURL else {
             return .failure(.unreadable("it is not the URL of a file"))
@@ -45,18 +45,18 @@ extension FileType {
     ///   - fileHandle: An open handle that permits reading. The caller closes it.
     ///   - groups: The MIME groups to look for. The default looks for all types.
     /// - Returns: The type, or `nil` if the library does not know it. The result is
-    ///   ``ReadError/unreadable(_:)`` if the handle belongs to something else than a file, such as
-    ///   a pipe, or if the file cannot be read.
+    ///   ``ByteReaderError/unreadable(_:code:)`` if the handle belongs to something else
+    ///   than a file, such as a pipe, or if the file cannot be read.
     public static func read(
         from fileHandle: FileHandle, matching groups: [FileTypeMIMEGroup]? = nil
-    ) -> Result<FileType?, ReadError> {
+    ) -> Result<FileType?, ByteReaderError> {
         ByteReader.file(descriptor: fileHandle.fileDescriptor)
             .flatMap { reader in type(of: reader, matching: groups) }
     }
 
     private static func type(
         of reader: ByteReader, matching groups: [FileTypeMIMEGroup]?
-    ) -> Result<FileType?, ReadError> {
+    ) -> Result<FileType?, ByteReaderError> {
         (groups.map(FormatRule.rules(for:)) ?? FormatRule.all)
             .format(of: ByteSection(reader))
             .map { $0?.fileType }

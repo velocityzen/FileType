@@ -33,7 +33,7 @@ extension FormatRule {
     static let shp = FormatRule(
         .shp, .bytes([0x27, 0x0A] + Array(repeating: 0, count: 10), at: 2))
     static let skp = FormatRule(
-        .skp, .bytes([0xFF, 0xFE, 0xFF, 0x0E] + utf16("SketchUp Model", .little), at: 0))
+        .skp, .bytes([0xFF, 0xFE, 0xFF, 0x0E] + utf16("SketchUp Model", .littleEndian), at: 0))
     static let sql = FormatRule(.sql, "SQLi")
     static let stl = FormatRule(.stl, "solid ")
 }
