@@ -11,6 +11,33 @@
       }
     },
     {
+      "identity" : "bytesreader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/BytesReader",
+      "state" : {
+        "revision" : "b82bb63cfdf4edcf66463ea76fa74c97d5a08f85",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "fp-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/fp-swift",
+      "state" : {
+        "revision" : "87ec183a1dbb1eb3bba5c61a1310a458b4c81039",
+        "version" : "4.9.0"
+      }
+    },
+    {
+      "identity" : "fp-swift-bracket",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/fp-swift-bracket",
+      "state" : {
+        "revision" : "89a3d593d38d6f6380eaf4a134e727aa4558a55b",
+        "version" : "3.0.3"
+      }
+    },
+    {
       "identity" : "hdrhistogram-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/HdrHistogram/hdrhistogram-swift.git",

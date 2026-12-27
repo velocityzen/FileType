@@ -2,20 +2,131 @@ name: Tests
 
 on:
   push:
+    branches: [master]
   pull_request:
+    types: [opened, reopened, synchronize]
 
+# The jobs only read the repository; none of them needs a write token.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Swift is swift.org's: installed by velocityzen/actions' setup-swift on the
+# macOS runners, or the image's in the Linux containers (the simulator jobs
+# use Xcode's).
 jobs:
+  # When a change touches .github, zizmor audits the workflows and actions
+  # first; every other job waits for it.
+  zizmor:
+    name: zizmor
+    uses: velocityzen/actions/.github/workflows/zizmor.yml@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+
   test-macos:
-    runs-on: macos-26-xlarge
+    name: Run macOS Tests
+    needs: zizmor
+    # Package.swift needs macOS 27, which only the xcode-27 image (a public
+    # preview) runs; macos-26 can't launch what it builds.
+    runs-on: xcode-27
+    env:
+      # The SDK swift.org's toolchain builds against: Xcode 27.1's, as in the
+      # simulator jobs, so a change of the image's default Xcode cannot
+      # change it.
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
     steps:
-      - uses: actions/checkout@v6
-      - run: swift test
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner's default Xcode ships an older Swift; install the exact
+      # toolchain with swiftly so macOS and Linux build with the same compiler.
+      - name: Set up Swift
+        uses: velocityzen/actions/setup-swift@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+        with:
+          swift-version: "6.4"
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Run tests
+        uses: velocityzen/actions/swift-test@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+
+  test-simulators:
+    name: Run ${{ matrix.platform }} Simulator Tests
+    needs: zizmor
+    # swift-tools-version 6.4 needs Xcode 27, which only the xcode-27 image
+    # (a public preview) has.
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: iOS
+            device-filter: iPhone
+          - platform: tvOS
+            device-filter: Apple TV
+          - platform: watchOS
+            device-filter: Apple Watch
+          - platform: visionOS
+            device-filter: Apple Vision
+    env:
+      # Xcode 27.1 ships Swift 6.4. Selected explicitly so a change of the
+      # image's default Xcode cannot change the compiler or SDKs.
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # On the first simulator of its kind that Xcode can test on and that
+      # boots, newest OS first: the image lists watches whose runtime Xcode
+      # can't use, and may repair the watchOS runtime while the job runs.
+      - name: Run tests (${{ matrix.platform }} Simulator)
+        uses: velocityzen/actions/xcode-test@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+        with:
+          device: ${{ matrix.device-filter }}
+          scheme: FileType
 
   test-linux:
+    name: Run Linux Tests (Swift ${{ matrix.swift }})
+    needs: zizmor
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 6.4 is the package's swift-tools-version, the oldest compiler it
+        # claims to support, and the compiler the other jobs use.
+        swift: ["6.4"]
     container:
-      image: swift:6.2
+      image: swift:${{ matrix.swift }}
+
     steps:
-      - uses: actions/checkout@v6
-      - run: apt-get update && apt-get install -y zlib1g-dev
-      - run: swift test
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Install zlib
+        run: apt-get update && apt-get install -y zlib1g-dev
+
+      - name: Build
+        run: swift build
+
+      - name: Run tests
+        uses: velocityzen/actions/swift-test@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0

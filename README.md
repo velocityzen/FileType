@@ -10,8 +10,10 @@ Documentation: [Swift Package Index DocC](https://swiftpackageindex.com/velocity
 
 ## Requirements
 
-- Swift 6.2+
-- Xcode 26.3+ or another Swift 6.2-compatible toolchain
+- Swift 6.4 or later
+- macOS, iOS, tvOS, watchOS or visionOS 27 or later, or Linux
+
+Version 2.2.1 supports older systems, from macOS 11 and iOS 14.
 
 ### Swift Package Manager
 

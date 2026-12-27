@@ -1,20 +1,28 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 import PackageDescription
+
+/// Async functions run on the actor of the caller, as in the fp-swift packages.
+let settings: [SwiftSetting] = [
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault")
+]
 
 let package = Package(
     name: "FileType",
     platforms: [
-        .macOS(.v11),
-        .iOS(.v14),
-        .tvOS(.v14),
-        .watchOS(.v7),
-        .visionOS(.v1),
+        .macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27),
     ],
     products: [
         .library(
             name: "FileType",
             targets: ["FileType"]
         )
+    ],
+    dependencies: [
+        .package(url: "https://github.com/velocityzen/BytesReader", from: "0.1.0"),
+        .package(url: "https://github.com/velocityzen/fp-swift", from: "4.9.0"),
+        .package(url: "https://github.com/velocityzen/fp-swift-bracket", from: "3.0.3"),
+        // Property-based tests. Only a test target uses this package.
+        .package(url: "https://github.com/velocityzen/hegel-swift", from: "0.53.0"),
     ],
     targets: [
         .systemLibrary(
@@ -26,11 +34,30 @@ let package = Package(
         ),
         .target(
             name: "FileType",
-            dependencies: ["FTZlib"]
+            dependencies: [
+                "FTZlib",
+                .product(name: "BytesReader", package: "BytesReader"),
+                .product(name: "FP", package: "fp-swift"),
+                .product(name: "FPBracket", package: "fp-swift-bracket"),
+            ],
+            swiftSettings: settings
         ),
         .testTarget(
             name: "FileTypeTests",
-            dependencies: ["FileType"]
+            dependencies: ["FileType"],
+            swiftSettings: settings
+        ),
+        // The engine of Hegel is available only on macOS and Linux. On the other platforms this
+        // target is empty, because each file is behind `#if os(macOS) || os(Linux)`.
+        .testTarget(
+            name: "FileTypePropertyTests",
+            dependencies: [
+                "FileType",
+                .product(
+                    name: "HegelTesting", package: "hegel-swift",
+                    condition: .when(platforms: [.macOS, .linux])),
+            ],
+            swiftSettings: settings
         ),
     ],
     swiftLanguageModes: [.v6]

@@ -1,0 +1,51 @@
+{
+  "originHash" : "af8b7507a0ac65fcb4c69a63b2bd411cee6ede7fa748ed5fda97cabe44c9d282",
+  "pins" : [
+    {
+      "identity" : "bytesreader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/BytesReader",
+      "state" : {
+        "revision" : "b82bb63cfdf4edcf66463ea76fa74c97d5a08f85",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "fp-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/fp-swift",
+      "state" : {
+        "revision" : "87ec183a1dbb1eb3bba5c61a1310a458b4c81039",
+        "version" : "4.9.0"
+      }
+    },
+    {
+      "identity" : "fp-swift-bracket",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/fp-swift-bracket",
+      "state" : {
+        "revision" : "89a3d593d38d6f6380eaf4a134e727aa4558a55b",
+        "version" : "3.0.3"
+      }
+    },
+    {
+      "identity" : "hegel-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/velocityzen/hegel-swift",
+      "state" : {
+        "revision" : "13ac165b5619d8f506160d26102488dd577b3279",
+        "version" : "0.53.0"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax.git",
+      "state" : {
+        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+        "version" : "604.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
