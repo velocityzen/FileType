@@ -95,14 +95,14 @@ extension FormatRule {
 extension [FormatRule] {
     /// Finds the format of a file with the first rule that matches.
     ///
-    /// An ID3 header can be before any audio format, so the contents after it come first.
+    /// An ID3 header can be before any audio format. If there is one, only the contents after it
+    /// count, because the text or the image in the header can have the signature of another format.
     ///
     /// - Returns: The format, or `nil` if no rule matches. The result is a failure if the file
     ///   cannot be read.
     func format(of file: ByteSection) -> Result<Format?, ReadError> {
         file.contentAfterID3Header()
-            .flatMapFound(firstMatch)
-            .flatMap { format in format == nil ? firstMatch(in: file) : .success(format) }
+            .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
     }
 
     private func firstMatch(in file: ByteSection) -> Result<Format?, ReadError> {

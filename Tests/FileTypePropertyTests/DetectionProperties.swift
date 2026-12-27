@@ -74,8 +74,11 @@ struct DetectionProperties {
                 named: "size")
             let fill = try tc.draw(.bytes(count: 1...16), named: "content")
             let version = try tc.draw(.bytes(count: 3...3), named: "version")
+            // A signature far from the start of a file can be inside the header
+            let inside = try tc.draw(.optional(.element(of: FormatRule.all)), named: "rule inside")
+            let signature = try inside?.signature.draw(tc).dropFirst(10) ?? []
 
-            let content = (0..<size).map { fill[$0 % fill.count] }
+            let content = (signature + (0..<size).map { fill[$0 % fill.count] }).prefix(size)
             let sizeBytes = [21, 14, 7, 0].map { UInt8(size >> $0 & 0x7F) }
             let header = Data("ID3".utf8) + version + sizeBytes + content
 

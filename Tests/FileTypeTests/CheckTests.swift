@@ -110,6 +110,17 @@ struct CheckTests {
 
     // MARK: Cost
 
+    @Test(
+        "the signature of another format inside an ID3 header does not count",
+        arguments: [(34, "SCRM"), (118, "DICM"), (50, "BOOKMOBI")])
+    func signatureInAnID3Header(offset: Int, signature: String) {
+        let content = Data(count: offset) + Data(signature.utf8) + Data(count: 100)
+        let header = Data("ID3".utf8) + [4, 0, 0, 0, 0, 1, UInt8(content.count - 128)] + content
+        let audio = Data([0xFF, 0xFB, 0x90, 0x64]) + Data(count: 100)
+        #expect(FileType.detect(in: header) == nil)
+        #expect(FileType.detect(in: header + audio)?.type == .mp3)
+    }
+
     @Test("a damaged file cannot make a check read more than the limit")
     func circles() {
         // A PNG with one million empty chunks
