@@ -2,7 +2,7 @@ import Bytes
 
 /// A condition on the first bytes of a file.
 ///
-/// A signature is a plain value, so the rules can also say how many bytes they need.
+/// A signature is a plain value, so the definitions can also say how many bytes they need.
 enum Signature: Sendable {
     /// The file has these bytes at an offset.
     case bytes([UInt8], at: Int)

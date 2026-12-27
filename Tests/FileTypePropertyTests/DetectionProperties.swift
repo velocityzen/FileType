@@ -47,12 +47,16 @@
                 // parts are read at most four times.
                 let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
 
-                let type = FormatRule.all.type(of: ByteSection(ByteReader(bytes, limit: .max)))
-                let limited = FormatRule.all.type(of: ByteSection(ByteReader(bytes, limit: limit)))
+                let type = FileTypeDefinition.all.type(
+                    of: ByteSection(ByteReader(bytes, limit: .max))
+                )
+                let limited = FileTypeDefinition.all.type(
+                    of: ByteSection(ByteReader(bytes, limit: limit))
+                )
                 #expect(throws: Never.self) { try type.get() }
                 #expect(limited == type)
 
-                let isChecked = FormatRule.all.contains {
+                let isChecked = FileTypeDefinition.all.contains {
                     $0.requirement == .fullFile && $0.signature.matches(bytes.bytes)
                 }
                 try tc.event(
@@ -78,8 +82,8 @@
                 let version = try tc.draw(.bytes(count: 3...3), named: "version")
                 // A signature far from the start of a file can be inside the header
                 let inside = try tc.draw(
-                    .optional(.element(of: FormatRule.all)),
-                    named: "rule inside"
+                    .optional(.element(of: FileTypeDefinition.all)),
+                    named: "definition inside"
                 )
                 let signature = try inside?.signature.draw(tc).dropFirst(10) ?? []
 
@@ -96,36 +100,43 @@
         }
 
         /// The bytes that a signature describes have it. If no check is necessary, the type is that
-        /// of the rule, or of an earlier rule.
-        /// Safety. Model: the rules one by one.
+        /// of the definition, or of an earlier definition.
+        /// Safety. Model: the definitions one by one.
         @Test(.hegel(testCases: 3_000))
         func signaturesGiveTheirType() throws {
-            try property(reaching: ["this rule", "an earlier rule"]) { tc in
-                let rules = FormatRule.all
-                let index = try tc.draw(.int(in: 0...rules.count - 1), named: "rule")
-                let rule = rules[index]
-                // The other bytes often have the signature of another rule, so that the order counts
-                let other = try tc.draw(.optional(.element(of: rules)), named: "other rule")
+            try property(reaching: ["this definition", "an earlier definition"]) { tc in
+                let definitions = FileTypeDefinition.all
+                let index = try tc.draw(.int(in: 0...definitions.count - 1), named: "definition")
+                let definition = definitions[index]
+                // The other bytes often have the signature of another definition, so that the order
+                // counts
+                let other = try tc.draw(
+                    .optional(.element(of: definitions)),
+                    named: "other definition"
+                )
                 let under = try other?.signature.draw(tc) ?? []
-                let mixed = try rule.signature.draw(tc, over: under)
+                let mixed = try definition.signature.draw(tc, over: under)
                 let rest = try tc.draw(.bytes(count: 0...40), named: "rest")
                 // A few signatures limit the size of the file
                 let bytes =
-                    try [mixed + rest, mixed].first { rule.signature.matches($0.span.bytes) }
-                    ?? rule.signature.draw(tc)
-                let hasSignature = rule.signature.matches(bytes.span.bytes)
+                    try [mixed + rest, mixed].first { definition.signature.matches($0.span.bytes) }
+                    ?? definition.signature.draw(tc)
+                let hasSignature = definition.signature.matches(bytes.span.bytes)
                 #expect(hasSignature)
 
                 let section = ByteSection(ByteReader(Data(bytes)))
-                let type = try rules.type(of: section).get()
-                // A tar header has a checksum, but its rule reads no more than the signature needs
-                if rule.requirement == .prefix(rule.signature.length),
-                    rule.types.first?.type != .tar
+                let type = try definitions.type(of: section).get()
+                // A tar header has a checksum, but its definition reads no more than the signature
+                // needs
+                if definition.requirement == .prefix(definition.signature.length),
+                    definition.types.first?.type != .tar
                 {
-                    #expect(try [rule].type(of: section).get() == rule.types.first)
-                    let earlier = rules[...index].flatMap(\.types)
+                    #expect(try [definition].type(of: section).get() == definition.types.first)
+                    let earlier = definitions[...index].flatMap(\.types)
                     #expect(type.map(earlier.contains) == true)
-                    try tc.event(type == rule.types.first ? "this rule" : "an earlier rule")
+                    try tc.event(
+                        type == definition.types.first ? "this definition" : "an earlier definition"
+                    )
                 }
             }
         }

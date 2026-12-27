@@ -1,11 +1,11 @@
 import Bytes
 
-extension FormatRule {
-    /// The rules for programs, and for the files of an operating system.
-    @ListBuilder<FormatRule> static var programs: [FormatRule] {
-        FormatRule(.exe, ext: "exe", mime: "application/x-msdownload") { "MZ" }
-        FormatRule(.elf, ext: "elf", mime: "application/x-elf") { "\u{7F}ELF" }
-        FormatRule(.macho, ext: "macho", mime: "application/x-mach-binary") {
+extension FileTypeDefinition {
+    /// The definitions for programs, and for the files of an operating system.
+    @ListBuilder<FileTypeDefinition> static var programs: [FileTypeDefinition] {
+        FileTypeDefinition(.exe, ext: "exe", mime: "application/x-msdownload") { "MZ" }
+        FileTypeDefinition(.elf, ext: "elf", mime: "application/x-elf") { "\u{7F}ELF" }
+        FileTypeDefinition(.macho, ext: "macho", mime: "application/x-mach-binary") {
             AnyOf {
                 [0xFE, 0xED, 0xFA, 0xCE]
                 [0xFE, 0xED, 0xFA, 0xCF]
@@ -20,21 +20,23 @@ extension FormatRule {
                 }
             }
         }
-        FormatRule(.wasm, ext: "wasm", mime: "application/wasm") { "\0asm" }
+        FileTypeDefinition(.wasm, ext: "wasm", mime: "application/wasm") { "\0asm" }
         // This library made the MIME type
-        FormatRule(.ali, ext: "alias", mime: "application/x.apple.alias") {
+        FileTypeDefinition(.ali, ext: "alias", mime: "application/x.apple.alias") {
             "book\0\0\0\0mark\0\0\0\0"
         }
-        FormatRule(.dat, ext: "dat", mime: "application/x-ft-windows-registry-hive") { "regf" }
+        FileTypeDefinition(.dat, ext: "dat", mime: "application/x-ft-windows-registry-hive") {
+            "regf"
+        }
         // This library made the MIME type
-        FormatRule(.lnk, ext: "lnk", mime: "application/x.ms.shortcut") {
+        FileTypeDefinition(.lnk, ext: "lnk", mime: "application/x.ms.shortcut") {
             [
                 0x4C, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00,
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x46,
             ]
         }
-        FormatRule(.nes, ext: "nes", mime: "application/x-nintendo-nes-rom") { "NES\u{1A}" }
-        FormatRule(.reg, ext: "reg", mime: "application/x-ms-regedit") {
+        FileTypeDefinition(.nes, ext: "nes", mime: "application/x-nintendo-nes-rom") { "NES\u{1A}" }
+        FileTypeDefinition(.reg, ext: "reg", mime: "application/x-ms-regedit") {
             AnyOf {
                 "REGEDIT4\n"
                 "REGEDIT4\r\n"

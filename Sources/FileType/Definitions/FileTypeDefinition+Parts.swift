@@ -1,9 +1,10 @@
-/// The parts of a signature, for the block of a rule. A file must have all parts in the block.
+/// The parts of a signature, for the block of a definition. A file must have all parts in the
+/// block.
 ///
-/// Text and bytes at the start of the file need no name: `"GIF"` and `[0xFF, 0xD8, 0xFF]` are parts.
+/// Text and bytes at the start of the file need no name, such as `"GIF"` and `[0xFF, 0xD8, 0xFF]`.
 /// The other parts have a name without a dot in front, because Swift adds a line that starts with a
 /// dot to the line before it.
-extension FormatRule {
+extension FileTypeDefinition {
     /// The file has all of these parts. Use it inside ``AnyOf(_:)``.
     static func AllOf(@ListBuilder<Signature> _ parts: () -> [Signature]) -> Signature {
         .all(parts())

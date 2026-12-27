@@ -24,7 +24,7 @@ struct Sample: Sendable {
 
     /// Reads the file, after it makes sure that FileType gives it the expected type.
     ///
-    /// A detection with another result stops at another rule, so it measures something else.
+    /// A detection with another result stops at another definition, so it measures something else.
     func data() throws -> Data {
         let data = try Data(contentsOf: url)
         let found = FileType.detect(in: data)?.type
@@ -34,9 +34,9 @@ struct Sample: Sendable {
 }
 
 extension Sample {
-    /// One file for each way through the rules.
+    /// One file for each way through the definitions.
     static let all = [
-        // A rule near the start of the list finds it
+        // A definition near the start of the list finds it
         Sample("JPEG", "fixture.jpg", .jpg),
         // A check reads its chunks one after another
         Sample("PNG", "fixture.png", .png),
@@ -46,9 +46,9 @@ extension Sample {
         Sample("PDF", "fixture.pdf", .pdf),
         // The file is decoded as text for the streaming manifests first
         Sample("XML", "fixture.xml", .xml),
-        // The last rules find it
+        // The last definitions find it
         Sample("MP3", "fixture.mp3", .mp3),
-        // No rule finds it
+        // No definition finds it
         Sample("unknown", "fixture.unicorn", nil),
     ]
 }

@@ -28,7 +28,7 @@ extension FileType {
 
     /// Returns the number of bytes at the start of a file that can exclude all the types.
     public static func minimumPrefixBytes(for types: [FileTypeExtension]) -> Int {
-        types.flatMap(FormatRule.rules(for:)).minimumPrefix
+        types.flatMap(FileTypeDefinition.definitions(for:)).minimumPrefix
     }
 
     /// Returns the number of bytes at the start of a file that can exclude a MIME group.
@@ -38,7 +38,7 @@ extension FileType {
 
     /// Returns the number of bytes at the start of a file that can exclude all the MIME groups.
     public static func minimumPrefixBytes(for groups: [FileTypeMIMEGroup]) -> Int {
-        FormatRule.rules(for: groups).minimumPrefix
+        FileTypeDefinition.definitions(for: groups).minimumPrefix
     }
 
     /// Returns the part of a file that the detection of a type needs.
@@ -50,7 +50,7 @@ extension FileType {
 
     /// Returns the part of a file that the detection of all the types needs.
     public static func dataRequirement(for types: [FileTypeExtension]) -> FileTypeDataRequirement {
-        types.flatMap(FormatRule.rules(for:)).requirement
+        types.flatMap(FileTypeDefinition.definitions(for:)).requirement
     }
 
     /// Returns the part of a file that the detection of a MIME group needs.
@@ -60,11 +60,11 @@ extension FileType {
 
     /// Returns the part of a file that the detection of all the MIME groups needs.
     public static func dataRequirement(for groups: [FileTypeMIMEGroup]) -> FileTypeDataRequirement {
-        FormatRule.rules(for: groups).requirement
+        FileTypeDefinition.definitions(for: groups).requirement
     }
 }
 
-extension [FormatRule] {
+extension [FileTypeDefinition] {
     fileprivate var minimumPrefix: Int {
         map(\.minimumPrefix).max() ?? 0
     }

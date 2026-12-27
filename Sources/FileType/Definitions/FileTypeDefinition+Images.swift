@@ -1,61 +1,63 @@
-extension FormatRule {
-    // These types have two rules: one for their usual start, and one for a tag in the directory
+extension FileTypeDefinition {
+    // These types have two definitions: one for their usual start, and one for a tag in the
+    // directory
     private static let arw = FileType(type: .arw, ext: "arw", mime: "image/x-sony-arw")
     private static let dng = FileType(type: .dng, ext: "dng", mime: "image/x-adobe-dng")
 
-    /// The rules for images.
+    /// The definitions for images.
     ///
-    /// Raw images from cameras are often TIFF files, so their rules come before the one for TIFF.
-    @ListBuilder<FormatRule> static var images: [FormatRule] {
-        FormatRule(.jls, ext: "jls", mime: "image/jls") { [0xFF, 0xD8, 0xFF, 0xF7] }
-        FormatRule(.jpg, ext: "jpg", mime: "image/jpeg") { [0xFF, 0xD8, 0xFF] }
-        FormatRule(reads: .fullFile, check: pngFormat) {
+    /// Raw images from cameras are often TIFF files, so their definitions come before the one for
+    /// TIFF.
+    @ListBuilder<FileTypeDefinition> static var images: [FileTypeDefinition] {
+        FileTypeDefinition(.jls, ext: "jls", mime: "image/jls") { [0xFF, 0xD8, 0xFF, 0xF7] }
+        FileTypeDefinition(.jpg, ext: "jpg", mime: "image/jpeg") { [0xFF, 0xD8, 0xFF] }
+        FileTypeDefinition(reads: .fullFile, check: pngFormat) {
             [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         } types: {
             FileType(type: .png, ext: "png", mime: "image/png")
             FileType(type: .apng, ext: "apng", mime: "image/apng")
         }
-        FormatRule(.gif, ext: "gif", mime: "image/gif") { "GIF" }
-        FormatRule(.webp, ext: "webp", mime: "image/webp") { .riff("WEBP") }
-        FormatRule(.bmp, ext: "bmp", mime: "image/bmp") { "BM" }
-        FormatRule(.psd, ext: "psd", mime: "image/vnd.adobe.photoshop") { "8BPS" }
-        FormatRule(.icns, ext: "icns", mime: "image/icns") { "icns" }
-        FormatRule(.bpg, ext: "bpg", mime: "image/bpg") { [0x42, 0x50, 0x47, 0xFB] }
-        FormatRule(.flif, ext: "flif", mime: "image/flif") { "FLIF" }
-        FormatRule(.jxr, ext: "jxr", mime: "image/vnd.ms-photo") { [0x49, 0x49, 0xBC] }
-        FormatRule(.ktx, ext: "ktx", mime: "image/ktx") {
+        FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") { "GIF" }
+        FileTypeDefinition(.webp, ext: "webp", mime: "image/webp") { .riff("WEBP") }
+        FileTypeDefinition(.bmp, ext: "bmp", mime: "image/bmp") { "BM" }
+        FileTypeDefinition(.psd, ext: "psd", mime: "image/vnd.adobe.photoshop") { "8BPS" }
+        FileTypeDefinition(.icns, ext: "icns", mime: "image/icns") { "icns" }
+        FileTypeDefinition(.bpg, ext: "bpg", mime: "image/bpg") { [0x42, 0x50, 0x47, 0xFB] }
+        FileTypeDefinition(.flif, ext: "flif", mime: "image/flif") { "FLIF" }
+        FileTypeDefinition(.jxr, ext: "jxr", mime: "image/vnd.ms-photo") { [0x49, 0x49, 0xBC] }
+        FileTypeDefinition(.ktx, ext: "ktx", mime: "image/ktx") {
             [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]
         }
-        FormatRule(.mie, ext: "mie", mime: "application/x-mie") {
+        FileTypeDefinition(.mie, ext: "mie", mime: "application/x-mie") {
             AnyOf {
                 [0x7E, 0x10, 0x04]
                 [0x7E, 0x18, 0x04]
             }
             Text("0MIE", at: 4)
         }
-        FormatRule(.xcf, ext: "xcf", mime: "image/x-xcf") { "gimp xcf " }
-        FormatRule(.jp2, ext: "jp2", mime: "image/jp2") { .jpeg2000("jp2 ") }
-        FormatRule(.jpx, ext: "jpx", mime: "image/jpx") { .jpeg2000("jpx ") }
-        FormatRule(.jpm, ext: "jpm", mime: "image/jpm") { .jpeg2000("jpm ") }
-        FormatRule(.orf, ext: "orf", mime: "image/x-olympus-orf") {
+        FileTypeDefinition(.xcf, ext: "xcf", mime: "image/x-xcf") { "gimp xcf " }
+        FileTypeDefinition(.jp2, ext: "jp2", mime: "image/jp2") { .jpeg2000("jp2 ") }
+        FileTypeDefinition(.jpx, ext: "jpx", mime: "image/jpx") { .jpeg2000("jpx ") }
+        FileTypeDefinition(.jpm, ext: "jpm", mime: "image/jpm") { .jpeg2000("jpm ") }
+        FileTypeDefinition(.orf, ext: "orf", mime: "image/x-olympus-orf") {
             [0x49, 0x49, 0x52, 0x4F, 0x08, 0x00, 0x00, 0x00, 0x18]
         }
-        FormatRule(.raf, ext: "raf", mime: "image/x-fujifilm-raf") { "FUJIFILMCCD-RAW" }
-        FormatRule(.rw2, ext: "rw2", mime: "image/x-panasonic-rw2") {
+        FileTypeDefinition(.raf, ext: "raf", mime: "image/x-fujifilm-raf") { "FUJIFILMCCD-RAW" }
+        FileTypeDefinition(.rw2, ext: "rw2", mime: "image/x-panasonic-rw2") {
             [0x49, 0x49, 0x55, 0x00, 0x18, 0x00, 0x00, 0x00, 0x88, 0xE7, 0x74, 0xD8]
         }
-        FormatRule(.cr2, ext: "cr2", mime: "image/x-canon-cr2") {
+        FileTypeDefinition(.cr2, ext: "cr2", mime: "image/x-canon-cr2") {
             .tiff
             Text("CR", at: 8)
         }
-        FormatRule(.nef, ext: "nef", mime: "image/x-nikon-nef") {
+        FileTypeDefinition(.nef, ext: "nef", mime: "image/x-nikon-nef") {
             .tiff
             AnyOf {
                 Binary([0x1C, 0x00, 0xFE, 0x00], at: 8)
                 Binary([0x1F, 0x00, 0x0B, 0x00], at: 8)
             }
         }
-        FormatRule(dng) {
+        FileTypeDefinition(dng) {
             .tiff
             AnyOf {
                 Binary([0x08, 0x00, 0x00, 0x00, 0x2D, 0x00, 0xFE, 0x00], at: 4)
@@ -63,13 +65,13 @@ extension FormatRule {
             }
         }
         // A tag in the directory of a TIFF file gives the camera format
-        FormatRule(reads: .fullFile, check: tiffFormat) {
+        FileTypeDefinition(reads: .fullFile, check: tiffFormat) {
             .tiff
         } types: {
             dng
             arw
         }
-        FormatRule(arw) {
+        FileTypeDefinition(arw) {
             .tiff
             AnyOf {
                 Binary([0x10, 0xFB, 0x86, 0x01], at: 4)
@@ -83,7 +85,7 @@ extension FormatRule {
                 at: 9
             )
         }
-        FormatRule(.tif, ext: "tif", mime: "image/tiff") {
+        FileTypeDefinition(.tif, ext: "tif", mime: "image/tiff") {
             AnyOf {
                 .tiff
                 [0x4D, 0x4D, 0x00, 0x2A]

@@ -1,8 +1,8 @@
-extension FormatRule {
-    /// The rules for ZIP archives, and for the documents, packages and apps in them.
-    @ListBuilder<FormatRule> static var zipArchives: [FormatRule] {
+extension FileTypeDefinition {
+    /// The definitions for ZIP archives, and for the documents, packages and apps in them.
+    @ListBuilder<FileTypeDefinition> static var zipArchives: [FileTypeDefinition] {
         // The entries of the archive show what it is
-        FormatRule(reads: .fullFile, check: zipFormat) {
+        FileTypeDefinition(reads: .fullFile, check: zipFormat) {
             .zip
         } types: {
             FileType(type: .apk, ext: "apk", mime: "application/vnd.android.package-archive")
@@ -10,7 +10,7 @@ extension FormatRule {
             FileType(type: .xpi, ext: "xpi", mime: "application/x-xpinstall")
             ZipDocument.all.map(\.type)
         }
-        FormatRule(.zip, ext: "zip", mime: "application/zip") { .zip }
+        FileTypeDefinition(.zip, ext: "zip", mime: "application/zip") { .zip }
     }
 }
 

@@ -183,9 +183,9 @@ struct FileTypeTests {
         #expect(Set(FileType.all(for: type).map(\.ext)).count == 1)
     }
 
-    @Test("a rule with a check finds each extension only once")
+    @Test("a definition with a check finds each extension only once")
     func checksFindEachExtensionOnce() {
-        for types in FormatRule.all.map({ $0.types.map(\.type) }) {
+        for types in FileTypeDefinition.all.map({ $0.types.map(\.type) }) {
             #expect(Set(types).count == types.count)
         }
     }
@@ -407,7 +407,7 @@ struct FileTypeTests {
     func detectsASFWithTooLargeObject(size: UInt64) {
         let start = Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9])
         let object = Data(count: 16) + withUnsafeBytes(of: size.littleEndian) { Data($0) }
-        // The rules that read the objects need 1,024 bytes
+        // The definitions that read the objects need 1,024 bytes
         let data = start + Data(count: 20) + object + Data(count: 1_024)
 
         #expect(FileType.detect(in: data)?.type == .asf)

@@ -1,0 +1,49 @@
+extension FileTypeDefinition {
+    /// The definitions for images, audio and video in an ISO media file, such as HEIC and MP4.
+    ///
+    /// The brand at the start of the file gives the type. The definition for any brand is the last
+    /// one.
+    @ListBuilder<FileTypeDefinition> static var isoMedia: [FileTypeDefinition] {
+        FileTypeDefinition(.avif, ext: "avif", mime: "image/avif") { .brand("avif", "avis") }
+        FileTypeDefinition(.heic, ext: "heic", mime: "image/heic") { .brand("heic", "heix") }
+        FileTypeDefinition(.heic, ext: "heic", mime: "image/heic-sequence") {
+            .brand("hevc", "hevx")
+        }
+        FileTypeDefinition(.heic, ext: "heic", mime: "image/heif-sequence") { .brand("msf1") }
+        FileTypeDefinition(.heic, ext: "heic", mime: "image/heif") { .brand("mif1") }
+        FileTypeDefinition(.mov, ext: "mov", mime: "video/quicktime") {
+            AnyOf {
+                .brand("qt")
+                // An old QuickTime file has no brand, and starts with one of its other parts
+                Text("free", at: 4)
+                Text("mdat", at: 4)
+                Text("moov", at: 4)
+                Text("wide", at: 4)
+            }
+        }
+        FileTypeDefinition(.m4v, ext: "m4v", mime: "video/x-m4v") { .brand("M4V") }
+        FileTypeDefinition(.m4p, ext: "m4p", mime: "video/mp4") { .brand("M4P") }
+        FileTypeDefinition(.m4b, ext: "m4b", mime: "audio/mp4") { .brand("M4B") }
+        FileTypeDefinition(.m4a, ext: "m4a", mime: "audio/x-m4a") { .brand("M4A") }
+        FileTypeDefinition(.f4v, ext: "f4v", mime: "video/mp4") { .brand("F4V") }
+        FileTypeDefinition(.f4p, ext: "f4p", mime: "video/mp4") { .brand("F4P") }
+        FileTypeDefinition(.f4a, ext: "f4a", mime: "audio/mp4") { .brand("F4A") }
+        FileTypeDefinition(.f4b, ext: "f4b", mime: "audio/mp4") { .brand("F4B") }
+        FileTypeDefinition(.cr3, ext: "cr3", mime: "image/x-canon-cr3") { .brand("crx") }
+        FileTypeDefinition(.threeg2, ext: "3g2", mime: "video/3gpp2") { .brand("3g2") }
+        FileTypeDefinition(.threegp, ext: "3gp", mime: "video/3gpp") { .brand("3g") }
+        FileTypeDefinition(.mp4, ext: "mp4", mime: "video/mp4") { .brand("") }
+    }
+}
+
+extension Signature {
+    /// An ISO media file with a brand.
+    fileprivate static func brand(_ brand: String) -> Signature {
+        .text("ftyp" + brand, at: 4)
+    }
+
+    /// An ISO media file with one of two brands.
+    fileprivate static func brand(_ first: String, _ second: String) -> Signature {
+        .any([.brand(first), .brand(second)])
+    }
+}

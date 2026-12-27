@@ -23,12 +23,12 @@ extension FileType {
 
     /// Returns the type with an extension. If there are several, this is the most general one.
     static func mostGeneralType(withExtension ext: String) -> FileType? {
-        // The rule for a general type comes after the rules for the more exact ones
-        FormatRule.all.reversed().lazy.flatMap(\.types).first { $0.ext == ext }
+        // The definition for a general type comes after the definitions for the more exact ones
+        FileTypeDefinition.all.reversed().lazy.flatMap(\.types).first { $0.ext == ext }
     }
 
-    /// All types that the rules can find, in the order of their extensions.
-    static let all: [FileType] = Set(FormatRule.all.flatMap(\.types)).sorted(by: isBefore)
+    /// All types that the definitions can find, in the order of their extensions.
+    static let all: [FileType] = Set(FileTypeDefinition.all.flatMap(\.types)).sorted(by: isBefore)
 
     private static let typesByExtension = Dictionary(grouping: all, by: \.type)
     private static let typesByMIMEGroup = Dictionary(grouping: all, by: \.mimeGroup)

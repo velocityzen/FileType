@@ -9,8 +9,8 @@
 
     /// The files that the properties are about.
     enum SampleBytes {
-        /// The most bytes that a sample has. Only a few formats need more, and those have a rule for
-        /// the start of the file too.
+        /// The most bytes that a sample has. Only a few formats need more, and those have a
+        /// definition for the start of the file too.
         static let largestSize = 65_536
 
         /// The start of each fixture, with its name.
@@ -23,14 +23,17 @@
 
         private static let fixture = Gen<String>.element(of: fixtures.keys.sorted())
 
-        /// Draws a fixture with or without damage, the signature of a rule with any bytes after it, or
-        /// any bytes.
+        /// Draws a fixture with or without damage, the signature of a definition with any bytes
+        /// after it, or any bytes.
         static func draw(_ tc: TestCase) throws -> Data {
             switch try tc.draw(.int(in: 0...9), named: "kind") {
                 case 0: return Data(try tc.draw(.bytes(count: 0...600), named: "bytes"))
                 case 1...3:
-                    let rule = try tc.draw(.int(in: 0...FormatRule.all.count - 1), named: "rule")
-                    let start = try FormatRule.all[rule].signature.draw(tc)
+                    let definition = try tc.draw(
+                        .int(in: 0...FileTypeDefinition.all.count - 1),
+                        named: "definition"
+                    )
+                    let start = try FileTypeDefinition.all[definition].signature.draw(tc)
                     return Data(start + (try tc.draw(.bytes(count: 0...40), named: "rest")))
                 default: return try damagedFixture(tc)
             }
