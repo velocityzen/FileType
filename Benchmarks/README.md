@@ -9,9 +9,9 @@ Each benchmark records time, instructions, system calls, allocations, and the re
 | Name | What it measures |
 | --- | --- |
 | `detect in data` | `FileType.detect(in:)` with a fixture in memory |
-| `detect in file` | `FileType.detect(contentsOf:)` with the same fixture |
+| `detect in file` | `FileType.read(from:)` with the same fixture |
 | `detect an image in data` | `FileType.detect(in:matching: .image)` with a JPEG and with a file of an unknown type |
-| `detect in file by size` | `FileType.detect(contentsOf:)` with a ZIP and a PDF of 64 KB and of 64 MB |
+| `detect in file by size` | `FileType.read(from:)` with a ZIP and a PDF of 64 KB and of 64 MB |
 | `read the start (baseline)` | the minimum: it opens a file, reads its first 64 bytes and closes it |
 
 The fixtures are a JPEG, a PNG, a DOCX, a PDF, an XML, an MP3 and a file of an unknown type. Each one takes a different way through the rules. [Sample.swift](Benchmarks/DetectionBenchmarks/Sample.swift) says which way.

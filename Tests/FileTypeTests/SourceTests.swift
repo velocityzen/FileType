@@ -44,9 +44,9 @@ struct SourceTests {
         let fileHandle = try FileHandle(forReadingFrom: url)
         defer { try? fileHandle.close() }
 
-        let atURL = try FileType.detect(contentsOf: url)
+        let atURL = try FileType.read(from: url).get()
         #expect(atURL == expected, "at a URL", sourceLocation: sourceLocation)
-        let inFileHandle = try FileType.detect(using: fileHandle)
+        let inFileHandle = try FileType.read(from: fileHandle).get()
         #expect(inFileHandle == expected, "in a file handle", sourceLocation: sourceLocation)
     }
 }

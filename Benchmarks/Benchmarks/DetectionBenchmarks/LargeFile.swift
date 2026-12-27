@@ -36,7 +36,7 @@ struct LargeFile: Sendable {
         }
         try file.write(contentsOf: format == .zip ? zipEnd : Data())
 
-        let found = try FileType.detect(contentsOf: url)?.type
+        let found = try FileType.read(from: url).get()?.type
         precondition(found == (format == .zip ? .zip : .pdf), "\(url.path()) has another type")
     }
 

@@ -39,7 +39,7 @@ let benchmarks: @Sendable () -> Void = {
         Benchmark("detect in file", configuration: .detection(["format": sample.format])) {
             benchmark in
             for _ in benchmark.scaledIterations {
-                blackHole(try autoreleasepool { try FileType.detect(contentsOf: sample.url) })
+                blackHole(try autoreleasepool { try FileType.read(from: sample.url).get() })
             }
         }
     }
@@ -67,7 +67,7 @@ let benchmarks: @Sendable () -> Void = {
                     ["format": format.rawValue, "size": name], scaling: scaling)
             ) { benchmark in
                 for _ in benchmark.scaledIterations {
-                    blackHole(try autoreleasepool { try FileType.detect(contentsOf: file.url) })
+                    blackHole(try autoreleasepool { try FileType.read(from: file.url).get() })
                 }
             } setup: {
                 try file.create()

@@ -263,12 +263,6 @@ struct FileTypeTests {
         #expect(FileType.detect(in: regedit5)?.type == .reg)
     }
 
-    @Test("detects from file urls without caller-managed data loading")
-    func detectsFromFileURLs() throws {
-        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.jpg"))?.type == .jpg)
-        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.docx"))?.type == .docx)
-    }
-
     @Test("detects within mime groups")
     func detectsWithinMIMEGroups() throws {
         let imageData = try Fixtures.data(named: "fixture.jpg")
@@ -279,39 +273,6 @@ struct FileTypeTests {
         #expect(FileType.detect(in: imageData, matching: .audio) == nil)
         #expect(FileType.detect(in: audioData, matching: .audio)?.type == .mp3)
         #expect(FileType.detect(in: documentData, matching: .application)?.type == .docx)
-    }
-
-    @Test("detects from file urls within mime groups")
-    func detectsFromFileURLsWithinMIMEGroups() throws {
-        #expect(
-            try FileType.detect(contentsOf: Fixtures.url(named: "fixture.jpg"), matching: .image)?
-                .type
-                == .jpg
-        )
-        #expect(
-            try FileType.detect(contentsOf: Fixtures.url(named: "fixture.docx"), matching: .image)
-                == nil
-        )
-    }
-
-    @Test("detects from file handles")
-    func detectsFromFileHandles() throws {
-        let fileHandle = try FileHandle(forReadingFrom: Fixtures.url(named: "fixture.epub"))
-        defer {
-            fileHandle.closeFile()
-        }
-
-        #expect(try FileType.detect(using: fileHandle)?.type == .epub)
-    }
-
-    @Test("detects from file handles within mime groups")
-    func detectsFromFileHandlesWithinMIMEGroups() throws {
-        let fileHandle = try FileHandle(forReadingFrom: Fixtures.url(named: "fixture.mp4"))
-        defer {
-            fileHandle.closeFile()
-        }
-
-        #expect(try FileType.detect(using: fileHandle, matching: .video)?.type == .mp4)
     }
 
     @Test("detects streaming manifests without falling back to generic xml")
@@ -432,13 +393,13 @@ struct FileTypeTests {
 
     @Test("returns nil for malformed named fixtures")
     func returnsNilForMalformedNamedFixtures() throws {
-        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture-corrupt.png")) == nil)
-        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture-json.webp")) == nil)
-        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.unicorn")) == nil)
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture-corrupt.png")).get() == nil)
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture-json.webp")).get() == nil)
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture.unicorn")).get() == nil)
         #expect(
-            try FileType.detect(contentsOf: Fixtures.url(named: "fixture-bad-offset.mp3")) == nil)
+            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset.mp3")).get() == nil)
         #expect(
-            try FileType.detect(contentsOf: Fixtures.url(named: "fixture-bad-offset-10.mp3")) == nil
+            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset-10.mp3")).get() == nil
         )
     }
 }
