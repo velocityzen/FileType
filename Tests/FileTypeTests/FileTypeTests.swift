@@ -16,13 +16,6 @@ struct DetectionCase: Sendable, CustomStringConvertible {
     }
 }
 
-private let testFileURL = URL(fileURLWithPath: #filePath)
-private let fixturesDirectory =
-    testFileURL
-    .deletingLastPathComponent()
-    .deletingLastPathComponent()
-    .appending(path: "Fixtures", directoryHint: .isDirectory)
-
 private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-v7.tar", expectedType: .tar),
     DetectionCase(fixtureName: "fixture-spaces.tar", expectedType: .tar),
@@ -154,36 +147,24 @@ private let baselineDetectionCases: [DetectionCase] = FileTypeExtension.allCases
     }
 
     let fixtureName = "fixture.\(fileType.ext)"
-    guard fixtureExists(named: fixtureName) else {
+    guard Fixtures.exists(named: fixtureName) else {
         return nil
     }
 
     return DetectionCase(fixtureName: fixtureName, expectedType: fileTypeExtension)
 }
 
-private func fixtureURL(named fixtureName: String) -> URL {
-    fixturesDirectory.appending(path: fixtureName, directoryHint: .notDirectory)
-}
-
-private func fixtureExists(named fixtureName: String) -> Bool {
-    FileManager.default.fileExists(atPath: fixtureURL(named: fixtureName).path())
-}
-
-private func fixtureData(named fixtureName: String) throws -> Data {
-    try Data(contentsOf: fixtureURL(named: fixtureName), options: .mappedIfSafe)
-}
-
 @Suite("FileType")
 struct FileTypeTests {
     @Test("detects baseline fixtures", arguments: baselineDetectionCases)
     func detectsBaselineFixture(_ detectionCase: DetectionCase) throws {
-        let data = try fixtureData(named: detectionCase.fixtureName)
+        let data = try Fixtures.data(named: detectionCase.fixtureName)
         #expect(FileType.detect(in: data)?.type == detectionCase.expectedType)
     }
 
     @Test("detects special-case fixtures", arguments: specialDetectionCases)
     func detectsSpecialFixture(_ detectionCase: DetectionCase) throws {
-        let data = try fixtureData(named: detectionCase.fixtureName)
+        let data = try Fixtures.data(named: detectionCase.fixtureName)
         #expect(FileType.detect(in: data)?.type == detectionCase.expectedType)
     }
 
@@ -280,15 +261,15 @@ struct FileTypeTests {
 
     @Test("detects from file urls without caller-managed data loading")
     func detectsFromFileURLs() throws {
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture.jpg"))?.type == .jpg)
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture.docx"))?.type == .docx)
+        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.jpg"))?.type == .jpg)
+        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.docx"))?.type == .docx)
     }
 
     @Test("detects within mime groups")
     func detectsWithinMIMEGroups() throws {
-        let imageData = try fixtureData(named: "fixture.jpg")
-        let audioData = try fixtureData(named: "fixture.mp3")
-        let documentData = try fixtureData(named: "fixture.docx")
+        let imageData = try Fixtures.data(named: "fixture.jpg")
+        let audioData = try Fixtures.data(named: "fixture.mp3")
+        let documentData = try Fixtures.data(named: "fixture.docx")
 
         #expect(FileType.detect(in: imageData, matching: .image)?.type == .jpg)
         #expect(FileType.detect(in: imageData, matching: .audio) == nil)
@@ -299,19 +280,19 @@ struct FileTypeTests {
     @Test("detects from file urls within mime groups")
     func detectsFromFileURLsWithinMIMEGroups() throws {
         #expect(
-            try FileType.detect(contentsOf: fixtureURL(named: "fixture.jpg"), matching: .image)?
+            try FileType.detect(contentsOf: Fixtures.url(named: "fixture.jpg"), matching: .image)?
                 .type
                 == .jpg
         )
         #expect(
-            try FileType.detect(contentsOf: fixtureURL(named: "fixture.docx"), matching: .image)
+            try FileType.detect(contentsOf: Fixtures.url(named: "fixture.docx"), matching: .image)
                 == nil
         )
     }
 
     @Test("detects from file handles")
     func detectsFromFileHandles() throws {
-        let fileHandle = try FileHandle(forReadingFrom: fixtureURL(named: "fixture.epub"))
+        let fileHandle = try FileHandle(forReadingFrom: Fixtures.url(named: "fixture.epub"))
         defer {
             fileHandle.closeFile()
         }
@@ -321,7 +302,7 @@ struct FileTypeTests {
 
     @Test("detects from file handles within mime groups")
     func detectsFromFileHandlesWithinMIMEGroups() throws {
-        let fileHandle = try FileHandle(forReadingFrom: fixtureURL(named: "fixture.mp4"))
+        let fileHandle = try FileHandle(forReadingFrom: Fixtures.url(named: "fixture.mp4"))
         defer {
             fileHandle.closeFile()
         }
@@ -435,11 +416,13 @@ struct FileTypeTests {
 
     @Test("returns nil for malformed named fixtures")
     func returnsNilForMalformedNamedFixtures() throws {
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture-corrupt.png")) == nil)
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture-json.webp")) == nil)
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture.unicorn")) == nil)
-        #expect(try FileType.detect(contentsOf: fixtureURL(named: "fixture-bad-offset.mp3")) == nil)
+        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture-corrupt.png")) == nil)
+        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture-json.webp")) == nil)
+        #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture.unicorn")) == nil)
         #expect(
-            try FileType.detect(contentsOf: fixtureURL(named: "fixture-bad-offset-10.mp3")) == nil)
+            try FileType.detect(contentsOf: Fixtures.url(named: "fixture-bad-offset.mp3")) == nil)
+        #expect(
+            try FileType.detect(contentsOf: Fixtures.url(named: "fixture-bad-offset-10.mp3")) == nil
+        )
     }
 }
