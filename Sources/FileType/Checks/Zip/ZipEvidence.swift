@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// The formats that a ZIP archive can have, if it is more than an archive.

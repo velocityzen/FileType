@@ -1,9 +1,9 @@
-import BytesReader
+import Bytes
 import FPBracket
 import Foundation
 
 // The caller can look at an error without an import of the package that defines it
-@_exported import enum BytesReader.ReadError
+@_exported import enum Bytes.ReadError
 
 extension FileType {
     /// Finds the type of the file at a URL.

@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// The number of bytes in the header of one file in a tar archive.

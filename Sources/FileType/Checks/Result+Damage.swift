@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 extension Result where Failure == ReadError {
     /// Replaces a failure because of the content of the file with `nil`.

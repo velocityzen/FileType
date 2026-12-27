@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 extension ByteSection {
     /// Returns the part of the file after its ID3 header.

@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// A condition on the first bytes of a file.
 ///

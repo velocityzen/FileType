@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// A way to recognize one format, or to tell a few formats with the same start apart.
 struct FormatRule: Sendable {

@@ -1,7 +1,7 @@
 // Hegel runs on macOS and Linux only
 #if os(macOS) || os(Linux)
 
-import BytesReader
+import Bytes
 import Foundation
 import HegelTesting
 import SampleFiles
@@ -43,9 +43,9 @@ struct DetectionProperties {
     func damageHasALimitedCost() throws {
         try property(reaching: ["checked", "signature only", "unknown"]) { tc in
             let bytes = try SampleBytes.draw(tc)
-            // The shortest part that a check reads one by one is a PNG chunk of 12 bytes. Each
-            // read costs at least 512 bytes. The other parts are read at most four times.
-            let limit = 512 * (bytes.count / 12 + 200) + 4 * bytes.count
+            // The shortest part that a check reads one by one is a PNG chunk of 12 bytes. The other
+            // parts are read at most four times.
+            let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
 
             let format = FormatRule.all.format(of: ByteSection(ByteReader(bytes, limit: .max)))
             let limited = FormatRule.all.format(of: ByteSection(ByteReader(bytes, limit: limit)))

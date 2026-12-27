@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// The rules for programs, and for the files of an operating system.
 extension FormatRule {

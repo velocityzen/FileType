@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 import SampleFiles
 import Testing
@@ -38,7 +38,9 @@ struct ZipTests {
     func comments(comment: Data) throws {
         let archive = ZipArchive([.init("a.txt")], comment: comment)
         // The two reads at the end and the two reads for the entry
-        let entries = try zipEntries(in: section(archive, limit: 65_557 + 3 * 512)).get()
+        let entries = try zipEntries(
+            in: section(archive, limit: 65_557 + 3 * ByteReader.minimumCost)
+        ).get()
         #expect(entries.map(\.name) == ["a.txt"])
     }
 
@@ -165,7 +167,7 @@ struct ZipTests {
             ])
         }
         for size in [0, 10_000_000] {
-            let file = section(archive(size), limit: 10 * 512)
+            let file = section(archive(size), limit: 1_024 + 10 * ByteReader.minimumCost)
             #expect(FormatRule.all.format(of: file) == .success(.epub))
         }
     }
@@ -174,7 +176,8 @@ struct ZipTests {
     func repeatedEntries() {
         let text = ZipArchive.Entry("mimetype", Data(count: 100_000), isDeflated: true)
         let archive = section(
-            ZipArchive(Array(repeating: text, count: 1_000)), limit: 1_000 * 2 * 512 + 110_000)
+            ZipArchive(Array(repeating: text, count: 1_000)),
+            limit: 1_000 * 2 * ByteReader.minimumCost + 110_000)
         #expect(FormatRule.all.format(of: archive) == .success(.zip))
     }
 }

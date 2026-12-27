@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 extension FileType {

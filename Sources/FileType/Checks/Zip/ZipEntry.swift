@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// One file in a ZIP archive, as the directory of the archive describes it.

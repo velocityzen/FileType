@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// The number of bytes at the start of the file in which the document type can be.
 let matroskaHeaderSize = 4_096

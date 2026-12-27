@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// Tells an animated PNG from a still one.
 ///

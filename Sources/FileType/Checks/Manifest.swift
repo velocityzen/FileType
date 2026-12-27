@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// The number of bytes at the start of a text file that decide about its format.

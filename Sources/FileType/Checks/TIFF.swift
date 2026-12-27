@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// The limit on the number of tags to look at. Files from cameras have fewer than 100.

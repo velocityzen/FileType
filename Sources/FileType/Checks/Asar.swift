@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import Foundation
 
 /// The limit on the size of the header, in bytes.

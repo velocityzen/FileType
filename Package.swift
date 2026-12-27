@@ -18,7 +18,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/velocityzen/BytesReader", from: "0.1.4"),
+        .package(url: "https://github.com/velocityzen/Bytes", from: "0.2.0"),
         .package(url: "https://github.com/velocityzen/fp-swift", from: "4.9.0"),
         .package(url: "https://github.com/velocityzen/fp-swift-bracket", from: "3.0.3"),
         // Property-based tests. Only a test target uses this package.
@@ -36,7 +36,7 @@ let package = Package(
             name: "FileType",
             dependencies: [
                 "FTZlib",
-                .product(name: "BytesReader", package: "BytesReader"),
+                .product(name: "Bytes", package: "Bytes"),
                 .product(name: "FP", package: "fp-swift"),
                 .product(name: "FPBracket", package: "fp-swift-bracket"),
             ],
@@ -52,7 +52,7 @@ let package = Package(
             name: "FileTypeTests",
             dependencies: [
                 "FileType", "SampleFiles",
-                .product(name: "BytesReader", package: "BytesReader"),
+                .product(name: "Bytes", package: "Bytes"),
             ],
             swiftSettings: settings
         ),
@@ -62,7 +62,7 @@ let package = Package(
             name: "FileTypePropertyTests",
             dependencies: [
                 "FileType", "SampleFiles",
-                .product(name: "BytesReader", package: "BytesReader"),
+                .product(name: "Bytes", package: "Bytes"),
                 .product(
                     name: "HegelTesting", package: "hegel-swift",
                     condition: .when(platforms: [.macOS, .linux])),

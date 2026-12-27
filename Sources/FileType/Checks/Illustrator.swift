@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 
 /// The limit on the bytes to search. One gigabyte takes less than a second, and larger files are
 /// not drawings.

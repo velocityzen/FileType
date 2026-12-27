@@ -1,4 +1,4 @@
-import BytesReader
+import Bytes
 import FTZlib
 import Foundation
 
