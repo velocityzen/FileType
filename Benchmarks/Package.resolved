@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/velocityzen/BytesReader",
       "state" : {
-        "revision" : "eb4df16c8a7b3e7a465808976b56b4a153cbe9ef",
-        "version" : "0.1.2"
+        "revision" : "3a27b43be6681a63b84d982d20952d167e960a68",
+        "version" : "0.1.4"
       }
     },
     {
