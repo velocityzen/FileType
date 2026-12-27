@@ -1,4 +1,5 @@
 import Foundation
+import SampleFiles
 import Testing
 
 @testable import FileType
@@ -47,13 +48,5 @@ struct SourceTests {
         #expect(atURL == expected, "at a URL", sourceLocation: sourceLocation)
         let inFileHandle = try FileType.detect(using: fileHandle)
         #expect(inFileHandle == expected, "in a file handle", sourceLocation: sourceLocation)
-    }
-
-    private func withTemporaryFile(_ bytes: Data, _ body: (URL) throws -> Void) throws {
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "filetype-tests-\(UUID().uuidString)")
-        try bytes.write(to: url)
-        defer { try? FileManager.default.removeItem(at: url) }
-        try body(url)
     }
 }

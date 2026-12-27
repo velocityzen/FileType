@@ -42,9 +42,18 @@ let package = Package(
             ],
             swiftSettings: settings
         ),
+        // The fixtures and the files that the tests make. Only the test targets use this.
+        .target(
+            name: "SampleFiles",
+            path: "Tests/SampleFiles",
+            swiftSettings: settings
+        ),
         .testTarget(
             name: "FileTypeTests",
-            dependencies: ["FileType"],
+            dependencies: [
+                "FileType", "SampleFiles",
+                .product(name: "BytesReader", package: "BytesReader"),
+            ],
             swiftSettings: settings
         ),
         // The engine of Hegel is available only on macOS and Linux. On the other platforms this
@@ -52,7 +61,8 @@ let package = Package(
         .testTarget(
             name: "FileTypePropertyTests",
             dependencies: [
-                "FileType",
+                "FileType", "SampleFiles",
+                .product(name: "BytesReader", package: "BytesReader"),
                 .product(
                     name: "HegelTesting", package: "hegel-swift",
                     condition: .when(platforms: [.macOS, .linux])),
