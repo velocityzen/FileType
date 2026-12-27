@@ -27,33 +27,43 @@ struct FormatRule: Sendable {
     typealias Check = @Sendable (ByteSection) -> Result<FileTypeExtension?, ByteReaderError>
 
     /// Defines a type that its signature alone identifies.
-    init(_ type: FileTypeExtension, ext: String, mime: String, signature: Signature) {
+    init(
+        _ type: FileTypeExtension,
+        ext: String,
+        mime: String,
+        @ListBuilder<Signature> signature: () -> [Signature]
+    ) {
         self.init(FileType(type: type, ext: ext, mime: mime), signature: signature)
     }
 
     /// Makes a rule for a type that has more than one rule.
-    init(_ type: FileType, signature: Signature) {
-        self.init(types: [type], signature: signature, decision: .signature)
+    init(_ type: FileType, @ListBuilder<Signature> signature: () -> [Signature]) {
+        self.init(types: [type], parts: signature(), decision: .signature)
     }
 
     /// Defines types that need a look at more of the file.
     ///
     /// - Parameters:
-    ///   - signature: The condition on the start of the file.
     ///   - requirement: The part of the file that the check reads.
     ///   - check: Finds the type in the contents of the file.
+    ///   - signature: The condition on the start of the file.
     ///   - types: The types that the check can find. Each has another extension.
     init(
-        signature: Signature,
         reads requirement: FileTypeDataRequirement,
         check: @escaping Check,
+        @ListBuilder<Signature> signature: () -> [Signature],
         @ListBuilder<FileType> types: () -> [FileType]
     ) {
         self.init(
             types: types(),
-            signature: signature,
+            parts: signature(),
             decision: .check(reads: requirement, check)
         )
+    }
+
+    private init(types: [FileType], parts: [Signature], decision: Decision) {
+        let onlyPart = parts.count == 1 ? parts.first : nil
+        self.init(types: types, signature: onlyPart ?? .all(parts), decision: decision)
     }
 
     private init(types: [FileType], signature: Signature, decision: Decision) {

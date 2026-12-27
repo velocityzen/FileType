@@ -2,13 +2,15 @@ extension FormatRule {
     /// The rules for ZIP archives, and for the documents, packages and apps in them.
     @ListBuilder<FormatRule> static var zipArchives: [FormatRule] {
         // The entries of the archive show what it is
-        FormatRule(signature: .zip, reads: .fullFile, check: zipFormat) {
+        FormatRule(reads: .fullFile, check: zipFormat) {
+            .zip
+        } types: {
             FileType(type: .apk, ext: "apk", mime: "application/vnd.android.package-archive")
             FileType(type: .jar, ext: "jar", mime: "application/java-archive")
             FileType(type: .xpi, ext: "xpi", mime: "application/x-xpinstall")
             ZipDocument.all.map(\.type)
         }
-        FormatRule(.zip, ext: "zip", mime: "application/zip", signature: .zip)
+        FormatRule(.zip, ext: "zip", mime: "application/zip") { .zip }
     }
 }
 
