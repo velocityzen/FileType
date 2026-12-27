@@ -1,12 +1,8 @@
 # FileType
 
-The file type is detected by checking signature bytes and, for some container formats, scanning the full file contents when required.
+A Swift library that finds the type of a file from its content, not from its name. It knows more than 180 types.
 
-This is swift port of [file-type](https://github.com/sindresorhus/file-type)
-
-Documentation: [Swift Package Index DocC](https://swiftpackageindex.com/velocityzen/FileType/documentation/filetype)
-
-## Installation
+FileType started as a Swift port of [file-type](https://github.com/sindresorhus/file-type). The API is on the [Swift Package Index](https://swiftpackageindex.com/velocityzen/FileType/documentation/filetype).
 
 ## Requirements
 
@@ -15,147 +11,114 @@ Documentation: [Swift Package Index DocC](https://swiftpackageindex.com/velocity
 
 Version 2.2.1 supports older systems, from macOS 11 and iOS 14.
 
-### Swift Package Manager
+## Installation
+
+Add the package to your `Package.swift`:
 
 ```swift
-import PackageDescription
-
-let package = Package(
-  name: "MyApp",
-  dependencies: [
-    .package(url: "https://github.com/velocityzen/FileType", branch: "main")
-  ]
-)
+dependencies: [
+    .package(url: "https://github.com/velocityzen/FileType", from: "3.0.0")
+]
 ```
 
-If you are consuming a tagged release instead of `main`, use the latest Swift 6.2-compatible tag.
+Then add `FileType` to the dependencies of your target.
 
-## Usage
+On Linux, install the headers of zlib too. The official Swift images have them. On Debian and Ubuntu, the package is `zlib1g-dev`.
 
-Inspect mime type
+## Find the type of a file
+
+`FileType.read(from:)` takes the URL of a file and returns a `Result`:
 
 ```swift
 import FileType
 
-let path = "/path/to/some-file.jpg"
-let url = URL(fileURLWithPath: path, isDirectory: false)
-let fileType = try FileType.detect(contentsOf: url)
+let url = URL(filePath: "/path/to/some-file.jpg")
 
-fileType?.type == .jpg // true
-fileType // FileType(type: .jpg, ext: "jpg", mime: "image/jpeg")
-```
-
-Limit detection to MIME major groups when you already know the broad file family:
-
-```swift
-import FileType
-
-let data = try Data(contentsOf: url)
-let imageType = FileType.detect(in: data, matching: .image)
-
-imageType?.mimeGroup == .image // true
-```
-
-Inspect the detection requirement before sampling file contents:
-
-```swift
-import FileType
-
-switch FileType.dataRequirement(for: .docx) {
-case let .prefix(byteCount):
-  // Read only the prefix for simple signatures.
-  print(byteCount)
-case .fullFile:
-  // Container formats like DOCX require the full file.
-  print("Read the full file")
+switch FileType.read(from: url) {
+    case .success(let type?): print(type.ext, type.mime)  // jpg image/jpeg
+    case .success(nil): print("The type is not known")
+    case .failure(let error): print(error.localizedDescription)
 }
-
 ```
 
-### `FileType.all(for: FileTypeExtension) -> [FileType]`
+It also takes a `FileHandle`. It always looks at the file from its start, and it does not change the offset of the handle.
 
-returns all file types and mime information
-
-### `FileType.all(for: FileTypeMIMEGroup) -> [FileType]`
-
-returns all file types whose mime begins with that major type
-
-### `FileType.detect(in: Data) -> FileType?`
-
-returns file type detected by checking the magic number
-
-### `FileType.detect(in: Data, matching: FileTypeMIMEGroup) -> FileType?`
-
-limits detection to a MIME major group such as `.image`, `.audio`, or `.video`
-
-### `FileType.detect(contentsOf: URL) throws -> FileType?`
-
-detects the type from a file URL and only loads the full file when a detector requires it
-
-### `FileType.detect(contentsOf: URL, matching: FileTypeMIMEGroup) throws -> FileType?`
-
-limits URL-based detection to one MIME major group
-
-### `FileType.detect(using: FileHandle) throws -> FileType?`
-
-detects the type from a file handle positioned at the start of the file
-
-### `FileType.detect(using: FileHandle, matching: FileTypeMIMEGroup) throws -> FileType?`
-
-limits file-handle detection to one MIME major group
-
-### `FileType.minimumPrefixBytes(for: FileTypeExtension) -> Int`
-
-returns the minimum prefix size used by the detector for that type
-
-### `FileType.minimumPrefixBytes(for: FileTypeMIMEGroup) -> Int`
-
-returns the minimum prefix size needed for that MIME major group
-
-### `FileType.dataRequirement(for: FileTypeExtension) -> FileTypeDataRequirement`
-
-returns whether the detector can work from a prefix or requires the full file
-
-### `FileType.dataRequirement(for: FileTypeMIMEGroup) -> FileTypeDataRequirement`
-
-returns whether that MIME major group can work from a prefix or requires the full file
-
-### `FileTypeExtension.canonicalFileExtension -> String`
-
-returns the canonical on-disk extension for a public file type case
-
-### `FileType.mimeGroup -> FileTypeMIMEGroup`
-
-returns the first component of the detected MIME type
-
-### UTI Detection (Apple platforms)
-
-On Apple platforms with `UniformTypeIdentifiers` available (macOS 11+, iOS 14+, tvOS 14+, watchOS 7+, visionOS 1+), you can detect file types from UTI identifiers:
+If the bytes are in memory, use `detect(in:)`:
 
 ```swift
-import FileType
+let type = FileType.detect(in: data)
 
-// From a UTI identifier string
-let fileType = FileType.detect(uti: "public.jpeg")
-fileType?.type == .jpg // true
+type?.type == .jpg  // true
 ```
+
+## Look for some types only
+
+A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. If you know what you want, give the groups. The search is faster, and it never gives a type of another group:
+
+```swift
+let image = FileType.detect(in: data, matching: .image)
+let media = FileType.read(from: url, matching: [.audio, .video])
+```
+
+## How much of a file it reads
+
+FileType reads only the parts that decide about the type. So the size of a file does not change the memory that a detection takes.
+
+| Files | What it reads |
+| --- | --- |
+| Most types | the first 4 KB |
+| ZIP archives, and the types that are ZIP archives, such as DOCX, EPUB and JAR | the start, the list of entries at the end, and at most two small entries |
+| PDF | all of the file, in parts of 64 KB, because the text that identifies an Adobe Illustrator file can be anywhere |
+| PNG, TIFF and asar | the start, and the headers that the start points to |
+
+If you download a file or read it from another source, `dataRequirement(for:)` says how much to get first:
+
+```swift
+switch FileType.dataRequirement(for: .mkv) {
+    case .prefix(let count): print("The first \(count) bytes are enough")
+    case .fullFile: print("The bytes that decide can be anywhere")
+}
+```
+
+An audio file can have an ID3 header with a cover image in front. The size of that header comes on top of a prefix.
+
+## Damaged files
+
+A damaged or hostile file gives a type or `nil`. It does not crash the app, and the numbers in the file cannot make a detection read without end. The property tests check this with damaged copies of each fixture.
+
+## Uniform Type Identifiers
+
+On Apple platforms, FileType also finds a type from a `UTType` or from its identifier:
 
 ```swift
 import FileType
 import UniformTypeIdentifiers
 
-// From a UTType value
-let fileType = FileType.detect(utType: .png)
-fileType?.type == .png // true
+FileType.detect(utType: .png)?.ext  // "png"
+FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
 ```
 
-### `FileType.detect(uti: String) -> FileType?`
+## Functions
 
-resolves a UTI identifier string to a file type using the system's UTType mapping
+| Function | What it returns |
+| --- | --- |
+| `FileType.read(from:matching:)` | the type of the file at a URL or of an open `FileHandle`, as a `Result` |
+| `FileType.detect(in:matching:)` | the type of the bytes in `Data` |
+| `FileType.detect(uti:)`, `FileType.detect(utType:)` | the type for a Uniform Type Identifier, on Apple platforms |
+| `FileType.all(for:)` | all types with an extension or in a MIME group |
+| `FileType.dataRequirement(for:)` | the part of a file that the detection of a type or a group needs |
+| `FileType.minimumPrefixBytes(for:)` | the number of bytes at the start of a file that can exclude a type or a group |
+| `FileType.mimeGroup` | the MIME group of the type |
+| `FileTypeExtension.canonicalFileExtension` | the usual file extension of the type |
 
-### `FileType.detect(utType: UTType) -> FileType?`
+The parameter `matching:` is optional.
 
-resolves a `UTType` value to a file type using its MIME type and file extension
+## Change from version 2
+
+- `detect(contentsOf:)` and `detect(using:)` are deprecated. Use `read(from:)`. The old functions throw the error that `read(from:)` returns.
+- `getFor(data:)`, `getFor(type:)`, `getBytesCountFor(type:)` and `getBytesCountFor(types:)` are not there any more. Use `detect(in:)`, `all(for:)` and `minimumPrefixBytes(for:)`.
+- A `FileHandle` keeps its offset. In version 2, a detection moved it.
+- `dataRequirement(for:)` gives `.fullFile` for PNG, APNG, DNG, ARW and the group `image`. It gives a longer prefix for MKV, WebM, M3U, MPD and ISM. In version 2, the prefix was too short for some of these files.
 
 ## Supported file types
 
@@ -344,8 +307,14 @@ resolves a `UTType` value to a file type using its MIME type and file extension
 
 _Pull requests are welcome for additional commonly used file types._
 
-## Testing
+## Tests
 
-```
+Install Swift 6.4 or later, and run:
+
+```bash
 swift test
 ```
+
+This runs example tests with the files in `Tests/Fixtures`, and property tests that use [hegel-swift](https://github.com/velocityzen/hegel-swift). The property tests run on macOS and Linux only.
+
+The [benchmarks](Benchmarks/README.md) are in a package of their own.

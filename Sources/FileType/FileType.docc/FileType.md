@@ -1,12 +1,16 @@
 # ``FileType``
 
-Detect file types from magic bytes, MIME metadata, container contents, and UTI identifiers.
+Finds the type of a file from its content.
 
 ## Overview
 
-`FileType` identifies file formats from `Data`, `URL`, or `FileHandle`. It can return metadata for known formats, report whether detection only needs a prefix or the full file, and narrow matching to MIME major groups when the caller already knows the broad file family.
+``FileType/read(from:matching:)-(URL,_)`` returns the type of the file at a URL, and ``FileType/detect(in:)`` returns the type of bytes in memory. The result has the extension, the MIME type and the MIME group. It is `nil` if the library does not know the type.
 
-On Apple platforms (macOS 11+, iOS 14+, tvOS 14+, watchOS 7+, visionOS 1+), file types can also be resolved from Uniform Type Identifier strings or `UTType` values.
+A detection reads only the parts of a file that decide about its type. Most types need the first 4 KB. A ZIP archive also needs its end, and a PDF is searched to its end. So a large file does not take more memory than a small one.
+
+A MIME group is the first part of a MIME type, such as `image`. If you know what you want, give one or more groups. The search is faster then, and it never gives a type of another group.
+
+On Apple platforms, the library also finds a type from a `UTType` or from its identifier.
 
 ## Topics
 
@@ -27,18 +31,11 @@ On Apple platforms (macOS 11+, iOS 14+, tvOS 14+, watchOS 7+, visionOS 1+), file
 
 ### Detection
 
+- ``FileType/read(from:matching:)-(URL,_)``
+- ``FileType/read(from:matching:)-(FileHandle,_)``
 - ``FileType/detect(in:)``
-- ``FileType/detect(contentsOf:)``
-- ``FileType/detect(using:)``
-
-### Detection Filters
-
 - ``FileType/detect(in:matching:)-(_,FileTypeMIMEGroup)``
 - ``FileType/detect(in:matching:)-(_,[FileTypeMIMEGroup])``
-- ``FileType/detect(contentsOf:matching:)-(_,FileTypeMIMEGroup)``
-- ``FileType/detect(contentsOf:matching:)-(_,[FileTypeMIMEGroup])``
-- ``FileType/detect(using:matching:)-(_,FileTypeMIMEGroup)``
-- ``FileType/detect(using:matching:)-(_,[FileTypeMIMEGroup])``
 
 ### UTI Detection (Apple Platforms)
 
@@ -57,3 +54,12 @@ On Apple platforms (macOS 11+, iOS 14+, tvOS 14+, watchOS 7+, visionOS 1+), file
 - ``FileType/dataRequirement(for:)-([FileTypeExtension])``
 - ``FileType/dataRequirement(for:)-(FileTypeMIMEGroup)``
 - ``FileType/dataRequirement(for:)-([FileTypeMIMEGroup])``
+
+### Deprecated Functions
+
+- ``FileType/detect(contentsOf:)``
+- ``FileType/detect(contentsOf:matching:)-(_,FileTypeMIMEGroup)``
+- ``FileType/detect(contentsOf:matching:)-(_,[FileTypeMIMEGroup])``
+- ``FileType/detect(using:)``
+- ``FileType/detect(using:matching:)-(_,FileTypeMIMEGroup)``
+- ``FileType/detect(using:matching:)-(_,[FileTypeMIMEGroup])``
