@@ -60,4 +60,4 @@ swift package benchmark baseline check before
 
 ## Continuous integration
 
-The [Benchmarks workflow](../.github/workflows/benchmarks.yml) compares each push to `master` with the commit before it, and each pull request with its base branch. The summary of the job shows the change of every metric. The job fails if a checked count gets worse.
+The [Benchmarks workflow](../.github/workflows/benchmarks.yml) compares each push to `main` with the commit before it, and each pull request with its base branch. The summary of the job shows the change of every metric. The job fails if a checked count gets worse.
