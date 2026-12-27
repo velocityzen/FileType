@@ -414,6 +414,18 @@ struct FileTypeTests {
     }
     #endif
 
+    @Test(
+        "detects an ASF file with an object that is larger than any file",
+        arguments: [UInt64(Int.max) + 25, UInt64.max])
+    func detectsASFWithTooLargeObject(size: UInt64) {
+        let start = Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9])
+        let object = Data(count: 16) + withUnsafeBytes(of: size.littleEndian) { Data($0) }
+        // The rules that read the objects need 1,024 bytes
+        let data = start + Data(count: 20) + object + Data(count: 1_024)
+
+        #expect(FileType.detect(in: data)?.type == .asf)
+    }
+
     @Test("returns nil for malformed named fixtures")
     func returnsNilForMalformedNamedFixtures() throws {
         #expect(try FileType.detect(contentsOf: Fixtures.url(named: "fixture-corrupt.png")) == nil)

@@ -29,12 +29,13 @@ func matchAsfHeader(_ data: Data, _ match: [UInt8]) -> Bool {
             }
         }
 
-        let payloadSize = Int(size - 24)
-        guard payloadSize <= data.count - position else {
+        // Compare before the conversion, because the size can be larger than `Int.max`
+        let payloadSize = size - 24
+        guard payloadSize <= UInt64(data.count - position) else {
             return false
         }
 
-        position += payloadSize
+        position += Int(payloadSize)
     }
 
     return false
