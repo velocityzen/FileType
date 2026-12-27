@@ -58,10 +58,11 @@ private func zipEntry(
         }
         let end = offset + headerSize + Int(nameLength)
         return archive.read(at: offset + headerSize, count: Int(nameLength)).map { name in
+            // On a device with 32 bits, these can be more than the largest `Int`
             let entry = ZipEntry(
                 name: String(decoding: name, as: UTF8.self), method: method,
-                compressedSize: Int(compressedSize), size: Int(size),
-                headerOffset: Int(headerOffset))
+                compressedSize: Int(clamping: compressedSize), size: Int(clamping: size),
+                headerOffset: Int(clamping: headerOffset))
             return (entry, end + Int(extraLength) + Int(commentLength))
         }
     }
@@ -106,7 +107,7 @@ extension ZipDirectory {
                 let entryCount = end.integer(UInt16.self, at: offset + 10, .little),
                 let directory = end.integer(UInt32.self, at: offset + 16, .little)
             {
-                self.init(entryCount: Int(entryCount), offset: Int(directory))
+                self.init(entryCount: Int(entryCount), offset: Int(clamping: directory))
                 return
             }
         }

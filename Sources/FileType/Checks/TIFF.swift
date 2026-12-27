@@ -11,10 +11,12 @@ private let tagSize = 12
 /// The directory can be anywhere, also after the pixels.
 func tiffFormat(_ file: ByteSection) -> Result<Format?, ReadError> {
     file.integer(UInt32.self, at: 4, .little)
+        // On a device with 32 bits, an offset can be more than the largest `Int`
+        .map { directory in Int(clamping: directory) }
         .flatMap { directory in
-            file.integer(UInt16.self, at: Int(directory), .little).flatMap { count in
+            file.integer(UInt16.self, at: directory, .little).flatMap { count in
                 file.read(
-                    at: Int(directory) + 2, upTo: min(Int(count), maximumTagCount) * tagSize)
+                    at: directory + 2, upTo: min(Int(count), maximumTagCount) * tagSize)
             }
         }
         .map { tags in

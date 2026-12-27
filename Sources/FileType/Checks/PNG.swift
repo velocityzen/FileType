@@ -13,8 +13,11 @@ func pngFormat(_ file: ByteSection) -> Result<Format?, ReadError> {
             else {
                 return nil
             }
+            // The content can be longer than the rest of the file. The limit makes sure that the sum
+            // is not too large for a device with 32 bits.
+            let content = min(Int(clamping: length), file.size)
             // A checksum of four bytes follows the content
-            return (value: name, next: offset + 8 + Int(length) + 4)
+            return (value: name, next: offset + 8 + content + 4)
         }
     }
     .map { names in
