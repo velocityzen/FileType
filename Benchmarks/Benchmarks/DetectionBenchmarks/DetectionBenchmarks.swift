@@ -28,7 +28,8 @@ let benchmarks: @Sendable () -> Void = {
 
     for sample in Sample.all {
         Benchmark("detect in data", configuration: .detection(["format": sample.format])) {
-            benchmark, data in
+            benchmark,
+            data in
             for _ in benchmark.scaledIterations {
                 blackHole(FileType.detect(in: data))
             }
@@ -47,7 +48,8 @@ let benchmarks: @Sendable () -> Void = {
     // Comics and azw2cbz make this call for each record of a book. Many records are no image.
     for sample in Sample.all where ["JPEG", "unknown"].contains(sample.format) {
         Benchmark("detect an image in data", configuration: .detection(["format": sample.format])) {
-            benchmark, data in
+            benchmark,
+            data in
             for _ in benchmark.scaledIterations {
                 blackHole(FileType.detect(in: data, matching: .image))
             }
@@ -64,7 +66,9 @@ let benchmarks: @Sendable () -> Void = {
             Benchmark(
                 "detect in file by size",
                 configuration: .detection(
-                    ["format": format.rawValue, "size": name], scaling: scaling)
+                    ["format": format.rawValue, "size": name],
+                    scaling: scaling
+                )
             ) { benchmark in
                 for _ in benchmark.scaledIterations {
                     blackHole(try autoreleasepool { try FileType.read(from: file.url).get() })

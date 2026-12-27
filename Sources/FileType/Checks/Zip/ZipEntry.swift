@@ -42,7 +42,8 @@ func zipEntries(in archive: ByteSection) -> Result<[ZipEntry], ByteReaderError> 
 
 /// Reads one entry of the directory, and returns it with the offset of the next one.
 private func zipEntry(
-    at offset: Int, in archive: ByteSection
+    at offset: Int,
+    in archive: ByteSection
 ) -> Result<(entry: ZipEntry, next: Int), ByteReaderError> {
     archive.decode(at: offset, upTo: ZipEntryHeader.byteCount, ZipEntryHeader.init)
         .flatMap { .fromOptional($0, error: .damaged) }
@@ -52,8 +53,12 @@ private func zipEntry(
                 .flatMap { $0.decode(at: 0, upTo: $0.size, String.init(repairing:)) }
                 .map { name in
                     let entry = ZipEntry(
-                        name: name, method: header.method, compressedSize: header.compressedSize,
-                        size: header.size, headerOffset: header.headerOffset)
+                        name: name,
+                        method: header.method,
+                        compressedSize: header.compressedSize,
+                        size: header.size,
+                        headerOffset: header.headerOffset
+                    )
                     return (entry, start + header.nameLength + header.restLength)
                 }
         }

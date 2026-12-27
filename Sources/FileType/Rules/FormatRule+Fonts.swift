@@ -2,7 +2,11 @@ extension FormatRule {
     /// The rules for fonts.
     @ListBuilder<FormatRule> static var fonts: [FormatRule] {
         FormatRule(
-            .woff2, ext: "woff2", mime: "font/woff2", signature: .all(["wOF2", .font(at: 4)]))
+            .woff2,
+            ext: "woff2",
+            mime: "font/woff2",
+            signature: .all(["wOF2", .font(at: 4)])
+        )
         FormatRule(.woff, ext: "woff", mime: "font/woff", signature: .all(["wOFF", .font(at: 4)]))
         FormatRule(.otf, ext: "otf", mime: "font/otf", signature: "OTTO\0")
         FormatRule(.ttf, ext: "ttf", mime: "font/ttf", signature: [0x00, 0x01, 0x00, 0x00, 0x00])

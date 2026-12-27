@@ -21,11 +21,13 @@ struct CheckTests {
         "the private data of Illustrator can be anywhere after the first lines",
         arguments: [
             (1_349, .pdf), (1_350, .ai), (1_350 + 65_536 - 6, .ai), (20_000_000 - 13, .ai),
-        ] as [(Int, FileTypeExtension)])
+        ] as [(Int, FileTypeExtension)]
+    )
     func illustrator(offset: Int, expected: FileTypeExtension) {
         // The file is larger than the limit of 16 MB for the other checks
         #expect(
-            FileType.detect(in: pdf(size: 20_000_000, privateDataAt: offset))?.type == expected)
+            FileType.detect(in: pdf(size: 20_000_000, privateDataAt: offset))?.type == expected
+        )
     }
 
     @Test("a PDF without private data is a PDF, also if it is short", arguments: [9, 1_400])
@@ -87,7 +89,8 @@ struct CheckTests {
         arguments: [
             "", " ", "<", "<?xml", "<!-- MPD", "<MPDX>", "<a><MPD>", "MPD", "#EXTM3U",
             "#EXTM3U\n#EXTINF:1,a\na.mp3", " x #EXTM3U #EXT-X-",
-        ])
+        ]
+    )
     func otherText(text: String) {
         let bytes = Data(text.utf8)
         #expect(manifestFormat(ByteSection(ByteReader(bytes))) == .success(nil))
@@ -112,7 +115,8 @@ struct CheckTests {
 
     @Test(
         "the signature of another format inside an ID3 header does not count",
-        arguments: [(34, "SCRM"), (118, "DICM"), (50, "BOOKMOBI")])
+        arguments: [(34, "SCRM"), (118, "DICM"), (50, "BOOKMOBI")]
+    )
     func signatureInAnID3Header(offset: Int, signature: String) {
         let content = Data(count: offset) + Data(signature.utf8) + Data(count: 100)
         let header = Data("ID3".utf8) + [4, 0, 0, 0, 0, 1, UInt8(content.count - 128)] + content
@@ -130,6 +134,7 @@ struct CheckTests {
         #expect(FileType.detect(in: png) == nil)
         #expect(
             FileType.detect(in: png.prefix(12 * 1_000 + 8) + chunk.prefix(4) + Data("IDAT".utf8))?
-                .type == .png)
+                .type == .png
+        )
     }
 }

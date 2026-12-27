@@ -6,7 +6,9 @@ extension FormatRule {
         FormatRule(.exe, ext: "exe", mime: "application/x-msdownload", signature: "MZ")
         FormatRule(.elf, ext: "elf", mime: "application/x-elf", signature: "\u{7F}ELF")
         FormatRule(
-            .macho, ext: "macho", mime: "application/x-mach-binary",
+            .macho,
+            ext: "macho",
+            mime: "application/x-mach-binary",
             signature: .any([
                 [0xFE, 0xED, 0xFA, 0xCE], [0xFE, 0xED, 0xFA, 0xCF],
                 [0xCE, 0xFA, 0xED, 0xFE], [0xCF, 0xFA, 0xED, 0xFE],
@@ -16,28 +18,42 @@ extension FormatRule {
                     [0xCA, 0xFE, 0xBA, 0xBE], .bytes([0x00, 0x00, 0x00], at: 4),
                     .byte(1...30, at: 7),
                 ]),
-            ]))
+            ])
+        )
         FormatRule(.wasm, ext: "wasm", mime: "application/wasm", signature: "\0asm")
         // This library made the MIME type
         FormatRule(
-            .ali, ext: "alias", mime: "application/x.apple.alias",
-            signature: "book\0\0\0\0mark\0\0\0\0")
+            .ali,
+            ext: "alias",
+            mime: "application/x.apple.alias",
+            signature: "book\0\0\0\0mark\0\0\0\0"
+        )
         FormatRule(
-            .dat, ext: "dat", mime: "application/x-ft-windows-registry-hive", signature: "regf")
+            .dat,
+            ext: "dat",
+            mime: "application/x-ft-windows-registry-hive",
+            signature: "regf"
+        )
         // This library made the MIME type
         FormatRule(
-            .lnk, ext: "lnk", mime: "application/x.ms.shortcut",
+            .lnk,
+            ext: "lnk",
+            mime: "application/x.ms.shortcut",
             signature: [
                 0x4C, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00,
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x46,
-            ])
+            ]
+        )
         FormatRule(.nes, ext: "nes", mime: "application/x-nintendo-nes-rom", signature: "NES\u{1A}")
         FormatRule(
-            .reg, ext: "reg", mime: "application/x-ms-regedit",
+            .reg,
+            ext: "reg",
+            mime: "application/x-ms-regedit",
             signature: .any([
                 "REGEDIT4\n", "REGEDIT4\r\n",
                 .registryVersion5(lineBreak: "\n"), .registryVersion5(lineBreak: "\r\n"),
-            ]))
+            ])
+        )
     }
 }
 

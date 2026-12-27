@@ -22,8 +22,11 @@ extension FormatRule {
     @ListBuilder<FormatRule> static var oggFiles: [FormatRule] {
         FormatRule(.opus, ext: "opus", mime: "audio/opus", signature: .ogg("OpusHead"))
         FormatRule(
-            .ogv, ext: "ogv", mime: "video/ogg",
-            signature: .all(["OggS", .bytes([0x80], at: 28), .text("theora", at: 29)]))
+            .ogv,
+            ext: "ogv",
+            mime: "video/ogg",
+            signature: .all(["OggS", .bytes([0x80], at: 28), .text("theora", at: 29)])
+        )
         FormatRule(.ogm, ext: "ogm", mime: "video/ogg", signature: .ogg("\u{01}video\u{00}"))
         FormatRule(.oga, ext: "oga", mime: "audio/ogg", signature: .ogg("\u{7F}FLAC"))
         FormatRule(.spx, ext: "spx", mime: "audio/ogg", signature: .ogg("Speex  "))

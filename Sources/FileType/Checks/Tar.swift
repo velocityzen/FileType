@@ -9,7 +9,10 @@ private let checksumField = 148..<156
 func tarFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.decode(at: 0, upTo: tarHeaderSize) { header in
         let expected = header.text(
-            at: checksumField.lowerBound, count: checksumField.count, encoding: .isoLatin1)
+            at: checksumField.lowerBound,
+            count: checksumField.count,
+            encoding: .isoLatin1
+        )
         guard header.byteCount == tarHeaderSize, let expected,
             Int(expected, radix: 8) == checksum(ofTarHeader: header)
         else {

@@ -318,3 +318,10 @@ swift test
 This runs example tests with the files in `Tests/Fixtures`, and property tests that use [hegel-swift](https://github.com/velocityzen/hegel-swift). The property tests run on macOS and Linux only.
 
 The [benchmarks](Benchmarks/README.md) are in a package of their own.
+
+CI runs `swift format` in strict mode. Before you push, format the code:
+
+```bash
+swift format --in-place --recursive Package.swift Sources Tests \
+    Benchmarks/Package.swift Benchmarks/Benchmarks
+```

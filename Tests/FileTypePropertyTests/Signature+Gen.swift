@@ -1,43 +1,43 @@
 // Hegel runs on macOS and Linux only
 #if os(macOS) || os(Linux)
 
-import HegelTesting
+    import HegelTesting
 
-@testable import FileType
+    @testable import FileType
 
-extension Signature {
-    /// Draws bytes that have the signature.
-    ///
-    /// - Parameter other: The bytes that the signature does not mention. After their end, such
-    ///   bytes are zero.
-    func draw(_ tc: TestCase, over other: [UInt8] = []) throws -> [UInt8] {
-        var bytes = other
-        try place(in: &bytes, tc)
-        return bytes
-    }
+    extension Signature {
+        /// Draws bytes that have the signature.
+        ///
+        /// - Parameter other: The bytes that the signature does not mention. After their end, such
+        ///   bytes are zero.
+        func draw(_ tc: TestCase, over other: [UInt8] = []) throws -> [UInt8] {
+            var bytes = other
+            try place(in: &bytes, tc)
+            return bytes
+        }
 
-    private func place(in bytes: inout [UInt8], _ tc: TestCase) throws {
-        switch self {
-            case .bytes(let part, let offset): bytes.place(part, at: offset)
-            case .byte(let range, let offset):
-                bytes.place([try tc.draw(.integer(in: range))], at: offset)
-            case .bits(let value, let mask, let offset):
-                let other: UInt8 = try tc.draw(.integer())
-                bytes.place([value | other & ~mask], at: offset)
-            case .size(let range): bytes.place([], at: range.lowerBound)
-            case .all(let parts): for part in parts { try part.place(in: &bytes, tc) }
-            case .any(let parts): try tc.draw(.element(of: parts)).place(in: &bytes, tc)
+        private func place(in bytes: inout [UInt8], _ tc: TestCase) throws {
+            switch self {
+                case .bytes(let part, let offset): bytes.place(part, at: offset)
+                case .byte(let range, let offset):
+                    bytes.place([try tc.draw(.integer(in: range))], at: offset)
+                case .bits(let value, let mask, let offset):
+                    let other: UInt8 = try tc.draw(.integer())
+                    bytes.place([value | other & ~mask], at: offset)
+                case .size(let range): bytes.place([], at: range.lowerBound)
+                case .all(let parts): for part in parts { try part.place(in: &bytes, tc) }
+                case .any(let parts): try tc.draw(.element(of: parts)).place(in: &bytes, tc)
+            }
         }
     }
-}
 
-extension [UInt8] {
-    /// Writes bytes at an offset, and makes the array longer if it ends before them.
-    fileprivate mutating func place(_ part: [UInt8], at offset: Int) {
-        let missing = offset + part.count - count
-        append(contentsOf: repeatElement(0, count: Swift.max(0, missing)))
-        replaceSubrange(offset..<offset + part.count, with: part)
+    extension [UInt8] {
+        /// Writes bytes at an offset, and makes the array longer if it ends before them.
+        fileprivate mutating func place(_ part: [UInt8], at offset: Int) {
+            let missing = offset + part.count - count
+            append(contentsOf: repeatElement(0, count: Swift.max(0, missing)))
+            replaceSubrange(offset..<offset + part.count, with: part)
+        }
     }
-}
 
 #endif

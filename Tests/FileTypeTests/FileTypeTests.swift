@@ -3,7 +3,7 @@ import SampleFiles
 import Testing
 
 #if canImport(UniformTypeIdentifiers)
-import UniformTypeIdentifiers
+    import UniformTypeIdentifiers
 #endif
 
 @testable import FileType
@@ -177,7 +177,8 @@ struct FileTypeTests {
 
     @Test(
         "defines every type, and each type with one extension",
-        arguments: FileTypeExtension.allCases)
+        arguments: FileTypeExtension.allCases
+    )
     func definesEveryType(_ type: FileTypeExtension) {
         #expect(Set(FileType.all(for: type).map(\.ext)).count == 1)
     }
@@ -198,7 +199,8 @@ struct FileTypeTests {
                 "image/heic-sequence",
                 "image/heif",
                 "image/heif-sequence",
-            ])
+            ]
+        )
     }
 
     @Test("an extension alone gives the most general type")
@@ -367,38 +369,41 @@ struct FileTypeTests {
     }
 
     #if canImport(UniformTypeIdentifiers)
-    @Test("detects file types from UTI identifiers")
-    func detectsFromUTI() {
-        #expect(FileType.detect(uti: "public.jpeg")?.type == .jpg)
-        #expect(FileType.detect(uti: "com.adobe.pdf")?.type == .pdf)
-        #expect(FileType.detect(uti: "public.png")?.type == .png)
-        #expect(FileType.detect(uti: "public.mp3")?.type == .mp3)
-        #expect(FileType.detect(uti: "org.openxmlformats.wordprocessingml.document")?.type == .docx)
-        #expect(FileType.detect(uti: "public.mpeg-4")?.type == .mp4)
-        #expect(FileType.detect(uti: "com.compuserve.gif")?.type == .gif)
-        #expect(FileType.detect(uti: "public.zip-archive")?.type == .zip)
-        #expect(FileType.detect(uti: "org.webmproject.webp")?.type == .webp)
-    }
+        @Test("detects file types from UTI identifiers")
+        func detectsFromUTI() {
+            #expect(FileType.detect(uti: "public.jpeg")?.type == .jpg)
+            #expect(FileType.detect(uti: "com.adobe.pdf")?.type == .pdf)
+            #expect(FileType.detect(uti: "public.png")?.type == .png)
+            #expect(FileType.detect(uti: "public.mp3")?.type == .mp3)
+            #expect(
+                FileType.detect(uti: "org.openxmlformats.wordprocessingml.document")?.type == .docx
+            )
+            #expect(FileType.detect(uti: "public.mpeg-4")?.type == .mp4)
+            #expect(FileType.detect(uti: "com.compuserve.gif")?.type == .gif)
+            #expect(FileType.detect(uti: "public.zip-archive")?.type == .zip)
+            #expect(FileType.detect(uti: "org.webmproject.webp")?.type == .webp)
+        }
 
-    @Test("detects file types from UTType values")
-    func detectsFromUTType() {
-        #expect(FileType.detect(utType: .jpeg)?.type == .jpg)
-        #expect(FileType.detect(utType: .pdf)?.type == .pdf)
-        #expect(FileType.detect(utType: .png)?.type == .png)
-        #expect(FileType.detect(utType: .gif)?.type == .gif)
-        #expect(FileType.detect(utType: .mp3)?.type == .mp3)
-        #expect(FileType.detect(utType: .mpeg4Movie)?.type == .mp4)
-    }
+        @Test("detects file types from UTType values")
+        func detectsFromUTType() {
+            #expect(FileType.detect(utType: .jpeg)?.type == .jpg)
+            #expect(FileType.detect(utType: .pdf)?.type == .pdf)
+            #expect(FileType.detect(utType: .png)?.type == .png)
+            #expect(FileType.detect(utType: .gif)?.type == .gif)
+            #expect(FileType.detect(utType: .mp3)?.type == .mp3)
+            #expect(FileType.detect(utType: .mpeg4Movie)?.type == .mp4)
+        }
 
-    @Test("returns nil for unknown UTI")
-    func returnsNilForUnknownUTI() {
-        #expect(FileType.detect(uti: "com.example.nonexistent-format-12345") == nil)
-    }
+        @Test("returns nil for unknown UTI")
+        func returnsNilForUnknownUTI() {
+            #expect(FileType.detect(uti: "com.example.nonexistent-format-12345") == nil)
+        }
     #endif
 
     @Test(
         "detects an ASF file with an object that is larger than any file",
-        arguments: [UInt64(Int.max) + 25, UInt64.max])
+        arguments: [UInt64(Int.max) + 25, UInt64.max]
+    )
     func detectsASFWithTooLargeObject(size: UInt64) {
         let start = Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9])
         let object = Data(count: 16) + withUnsafeBytes(of: size.littleEndian) { Data($0) }
@@ -414,7 +419,8 @@ struct FileTypeTests {
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-json.webp")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture.unicorn")).get() == nil)
         #expect(
-            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset.mp3")).get() == nil)
+            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset.mp3")).get() == nil
+        )
         #expect(
             try FileType.read(from: Fixtures.url(named: "fixture-bad-offset-10.mp3")).get() == nil
         )

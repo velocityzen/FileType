@@ -4,24 +4,36 @@ extension FormatRule {
     /// The brand at the start of the file gives the type. The rule for any brand is the last one.
     @ListBuilder<FormatRule> static var isoMedia: [FormatRule] {
         FormatRule(
-            .avif, ext: "avif", mime: "image/avif",
-            signature: .any([.brand("avif"), .brand("avis")]))
+            .avif,
+            ext: "avif",
+            mime: "image/avif",
+            signature: .any([.brand("avif"), .brand("avis")])
+        )
         FormatRule(
-            .heic, ext: "heic", mime: "image/heic",
-            signature: .any([.brand("heic"), .brand("heix")]))
+            .heic,
+            ext: "heic",
+            mime: "image/heic",
+            signature: .any([.brand("heic"), .brand("heix")])
+        )
         FormatRule(
-            .heic, ext: "heic", mime: "image/heic-sequence",
-            signature: .any([.brand("hevc"), .brand("hevx")]))
+            .heic,
+            ext: "heic",
+            mime: "image/heic-sequence",
+            signature: .any([.brand("hevc"), .brand("hevx")])
+        )
         FormatRule(.heic, ext: "heic", mime: "image/heif-sequence", signature: .brand("msf1"))
         FormatRule(.heic, ext: "heic", mime: "image/heif", signature: .brand("mif1"))
         FormatRule(
-            .mov, ext: "mov", mime: "video/quicktime",
+            .mov,
+            ext: "mov",
+            mime: "video/quicktime",
             signature: .any([
                 .brand("qt"),
                 // An old QuickTime file has no brand, and starts with one of its other parts
                 .text("free", at: 4), .text("mdat", at: 4), .text("moov", at: 4),
                 .text("wide", at: 4),
-            ]))
+            ])
+        )
         FormatRule(.m4v, ext: "m4v", mime: "video/x-m4v", signature: .brand("M4V"))
         FormatRule(.m4p, ext: "m4p", mime: "video/mp4", signature: .brand("M4P"))
         FormatRule(.m4b, ext: "m4b", mime: "audio/mp4", signature: .brand("M4B"))

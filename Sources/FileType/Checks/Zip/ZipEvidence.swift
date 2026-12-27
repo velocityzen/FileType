@@ -32,7 +32,8 @@ extension ZipEvidence {
     /// Only the first entry with a name counts. So an archive with a thousand entries of the same
     /// name does not cost more than a correct one.
     static func collect(
-        from entries: [ZipEntry], in archive: ByteSection
+        from entries: [ZipEntry],
+        in archive: ByteSection
     ) -> Result<ZipEvidence, ByteReaderError> {
         text(of: "mimetype", entries, archive).flatMap { mimeType in
             text(of: "[Content_Types].xml", entries, archive).map { contentTypes in
@@ -44,13 +45,16 @@ extension ZipEvidence {
                     hasJavaManifest: entries.contains { $0.name == "META-INF/MANIFEST.MF" },
                     hasModel: entries.contains {
                         $0.name.hasPrefix("3D/") && $0.name.hasSuffix(".model")
-                    })
+                    }
+                )
             }
         }
     }
 
     private static func text(
-        of name: String, _ entries: [ZipEntry], _ archive: ByteSection
+        of name: String,
+        _ entries: [ZipEntry],
+        _ archive: ByteSection
     ) -> Result<String?, ByteReaderError> {
         entries.first { $0.name == name }?.text(in: archive) ?? .success(nil)
     }

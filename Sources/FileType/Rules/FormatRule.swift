@@ -44,11 +44,16 @@ struct FormatRule: Sendable {
     ///   - check: Finds the type in the contents of the file.
     ///   - types: The types that the check can find. Each has another extension.
     init(
-        signature: Signature, reads requirement: FileTypeDataRequirement, check: @escaping Check,
+        signature: Signature,
+        reads requirement: FileTypeDataRequirement,
+        check: @escaping Check,
         @ListBuilder<FileType> types: () -> [FileType]
     ) {
         self.init(
-            types: types(), signature: signature, decision: .check(reads: requirement, check))
+            types: types(),
+            signature: signature,
+            decision: .check(reads: requirement, check)
+        )
     }
 
     private init(types: [FileType], signature: Signature, decision: Decision) {

@@ -26,7 +26,8 @@ extension FileType {
     /// - Returns: The type, or `nil` if the library does not know it. The result is
     ///   ``ByteReaderError/unreadable(_:code:)`` if there is no such file, or if it cannot be read.
     public static func read(
-        from url: URL, matching groups: [FileTypeMIMEGroup]? = nil
+        from url: URL,
+        matching groups: [FileTypeMIMEGroup]? = nil
     ) -> Result<FileType?, ByteReaderError> {
         // The path of a web address can also be the path of a file on this device
         guard url.isFileURL else {
@@ -48,14 +49,16 @@ extension FileType {
     ///   ``ByteReaderError/unreadable(_:code:)`` if the handle belongs to something else
     ///   than a file, such as a pipe, or if the file cannot be read.
     public static func read(
-        from fileHandle: FileHandle, matching groups: [FileTypeMIMEGroup]? = nil
+        from fileHandle: FileHandle,
+        matching groups: [FileTypeMIMEGroup]? = nil
     ) -> Result<FileType?, ByteReaderError> {
         ByteReader.file(descriptor: fileHandle.fileDescriptor)
             .flatMap { reader in type(of: reader, matching: groups) }
     }
 
     private static func type(
-        of reader: ByteReader, matching groups: [FileTypeMIMEGroup]?
+        of reader: ByteReader,
+        matching groups: [FileTypeMIMEGroup]?
     ) -> Result<FileType?, ByteReaderError> {
         (groups.map(FormatRule.rules(for:)) ?? FormatRule.all)
             .type(of: ByteSection(reader))

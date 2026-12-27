@@ -24,6 +24,28 @@ jobs:
     name: zizmor
     uses: velocityzen/actions/.github/workflows/zizmor.yml@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
 
+  lint:
+    name: Lint
+    needs: zizmor
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # swift-format comes with the toolchain, so it is pinned with it.
+      - name: Set up Swift
+        uses: velocityzen/actions/setup-swift@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+        with:
+          swift-version: "6.4"
+
+      - name: Lint
+        run: >-
+          swift format lint --strict --recursive Package.swift Sources Tests
+          Benchmarks/Package.swift Benchmarks/Benchmarks
+
   test-macos:
     name: Run macOS Tests
     needs: zizmor

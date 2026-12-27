@@ -34,7 +34,8 @@ struct ZipTests {
             // A record that does not end where the file ends
             Data([0x50, 0x4B, 0x05, 0x06]) + Data(repeating: 1, count: 18),
             Data((0..<65_535).map { [0x50, 0x4B, 0x05, 0x06][$0 % 4] }),
-        ])
+        ]
+    )
     func comments(comment: Data) throws {
         let archive = ZipArchive([.init("a.txt")], comment: comment)
         // The two reads at the end and the two reads for the entry
@@ -70,7 +71,8 @@ struct ZipTests {
             .init(
                 "[Content_Types].xml",
                 "<Types><Override ContentType=\"application/x.Document.main+xml\"/></Types>",
-                isDeflated: isDeflated),
+                isDeflated: isDeflated
+            ),
             .init("META-INF/mozilla.rsa"), .init("META-INF/MANIFEST.MF"), .init("classes12.dex"),
             .init("3D/box.model"),
         ])
@@ -80,9 +82,14 @@ struct ZipTests {
         #expect(
             found
                 == ZipEvidence(
-                    mimeType: "application/epub+zip", mainPartType: "application/x.document",
-                    hasMozillaSignature: true, hasAndroidProgram: true, hasJavaManifest: true,
-                    hasModel: true))
+                    mimeType: "application/epub+zip",
+                    mainPartType: "application/x.document",
+                    hasMozillaSignature: true,
+                    hasAndroidProgram: true,
+                    hasJavaManifest: true,
+                    hasModel: true
+                )
+        )
     }
 
     @Test(
@@ -90,7 +97,8 @@ struct ZipTests {
         arguments: [
             "Mimetype", "a/mimetype", "meta-inf/MANIFEST.MF", "classesa.dex", "classes.dex.txt",
             "lib/classes.dex", "3D/box.png", "a/3D/box.model",
-        ])
+        ]
+    )
     func otherNames(name: String) throws {
         let archive = section(ZipArchive([.init(name, "application/epub+zip")]))
         let found = try zipEntries(in: archive)
@@ -143,7 +151,8 @@ struct ZipTests {
             (
                 ZipEvidence(mimeType: "application/epub+zip", hasMozillaSignature: true), .xpi
             ),
-        ] as [(ZipEvidence, FileTypeExtension?)])
+        ] as [(ZipEvidence, FileTypeExtension?)]
+    )
     func decision(evidence: ZipEvidence, expected: FileTypeExtension?) {
         #expect(evidence.type == expected)
     }
@@ -176,7 +185,8 @@ struct ZipTests {
         let text = ZipArchive.Entry("mimetype", Data(count: 100_000), isDeflated: true)
         let archive = section(
             ZipArchive(Array(repeating: text, count: 1_000)),
-            limit: 1_000 * 2 * ByteReader.minimumCost + 110_000)
+            limit: 1_000 * 2 * ByteReader.minimumCost + 110_000
+        )
         #expect(FormatRule.all.type(of: archive).map(\.?.type) == .success(.zip))
     }
 }

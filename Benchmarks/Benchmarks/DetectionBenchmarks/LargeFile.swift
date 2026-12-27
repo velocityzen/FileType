@@ -29,7 +29,8 @@ struct LargeFile: Sendable {
         defer { try? file.close() }
 
         let sample = try Data(
-            contentsOf: Sample.fixture(format == .zip ? "fixture.jpg" : "fixture.pdf"))
+            contentsOf: Sample.fixture(format == .zip ? "fixture.jpg" : "fixture.pdf")
+        )
         try file.write(contentsOf: format == .zip ? zipStart : Data())
         for offset in stride(from: 0, to: size, by: sample.count) {
             try file.write(contentsOf: sample.prefix(size - offset))

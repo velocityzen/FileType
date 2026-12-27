@@ -62,7 +62,11 @@ private func inflate(_ bytes: [UInt8], size: Int) -> Result<[UInt8], ByteReaderE
     // A negative number of bits means that there is no zlib header
     guard
         inflateInit2_(
-            &stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK
+            &stream,
+            -MAX_WBITS,
+            ZLIB_VERSION,
+            Int32(MemoryLayout<z_stream>.size)
+        ) == Z_OK
     else {
         return .failure(.damaged)
     }

@@ -46,14 +46,16 @@ struct FileTests {
         let url = URL.temporaryDirectory.appending(path: "filetype-tests-\(UUID().uuidString)")
         #expect(
             FileType.read(from: url)
-                == .failure(.unreadable("no such file or directory", code: .ENOENT)))
+                == .failure(.unreadable("no such file or directory", code: .ENOENT))
+        )
     }
 
     @Test("a folder is an error")
     func folder() {
         #expect(
             FileType.read(from: Fixtures.directory)
-                == .failure(.unreadable("it is not a file")))
+                == .failure(.unreadable("it is not a file"))
+        )
     }
 
     // The user `root` can read each file
@@ -61,10 +63,13 @@ struct FileTests {
     func fileWithoutPermission() throws {
         try withTemporaryFile(Data("GIF89a".utf8)) { url in
             try FileManager.default.setAttributes(
-                [.posixPermissions: 0], ofItemAtPath: url.path(percentEncoded: false))
+                [.posixPermissions: 0],
+                ofItemAtPath: url.path(percentEncoded: false)
+            )
             #expect(
                 FileType.read(from: url)
-                    == .failure(.unreadable("permission denied", code: .EACCES)))
+                    == .failure(.unreadable("permission denied", code: .EACCES))
+            )
         }
     }
 
@@ -76,14 +81,16 @@ struct FileTests {
         address.path = image.path(percentEncoded: false)
         #expect(
             FileType.read(from: try #require(address.url))
-                == .failure(.unreadable("it is not the URL of a file")))
+                == .failure(.unreadable("it is not the URL of a file"))
+        )
     }
 
     @Test("a pipe is an error")
     func pipe() {
         #expect(
             FileType.read(from: Pipe().fileHandleForReading)
-                == .failure(.unreadable("it is not a file")))
+                == .failure(.unreadable("it is not a file"))
+        )
     }
 
     // MARK: Deprecated functions

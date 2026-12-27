@@ -13,32 +13,48 @@ struct LateFile: Sendable, CustomTestStringConvertible {
 extension LateFile {
     static let all = [
         LateFile(
-            testDescription: "MP3 with a cover in its ID3 header", type: .mp3,
+            testDescription: "MP3 with a cover in its ID3 header",
+            type: .mp3,
             bytes: Data("ID3".utf8) + [4, 0, 0, 0, 0, 0x10, 0] + padding(2_048)
-                + [0xFF, 0xFB, 0x90, 0x64] + padding(400)),
+                + [0xFF, 0xFB, 0x90, 0x64] + padding(400)
+        ),
         LateFile(
-            testDescription: "APNG with a color profile before its animation", type: .apng,
+            testDescription: "APNG with a color profile before its animation",
+            type: .apng,
             bytes: Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
                 + pngChunk("IHDR", padding(13)) + pngChunk("iCCP", padding(2_000))
-                + pngChunk("acTL", padding(8)) + pngChunk("IDAT", padding(10))),
+                + pngChunk("acTL", padding(8)) + pngChunk("IDAT", padding(10))
+        ),
         LateFile(
-            testDescription: "DNG with its directory at the end", type: .dng,
-            bytes: tiff(tag: 50_706)),
+            testDescription: "DNG with its directory at the end",
+            type: .dng,
+            bytes: tiff(tag: 50_706)
+        ),
         LateFile(
-            testDescription: "ARW with its directory at the end", type: .arw,
-            bytes: tiff(tag: 50_341)),
+            testDescription: "ARW with its directory at the end",
+            type: .arw,
+            bytes: tiff(tag: 50_341)
+        ),
         LateFile(
-            testDescription: "WebM with unused space in its header", type: .webm,
-            bytes: matroska("webm")),
+            testDescription: "WebM with unused space in its header",
+            type: .webm,
+            bytes: matroska("webm")
+        ),
         LateFile(
-            testDescription: "MKV with unused space in its header", type: .mkv,
-            bytes: matroska("matroska")),
+            testDescription: "MKV with unused space in its header",
+            type: .mkv,
+            bytes: matroska("matroska")
+        ),
         LateFile(
-            testDescription: "MPD with a character that byte 1,024 cuts", type: .mpd,
-            bytes: manifest(cutAt: 1_024)),
+            testDescription: "MPD with a character that byte 1,024 cuts",
+            type: .mpd,
+            bytes: manifest(cutAt: 1_024)
+        ),
         LateFile(
-            testDescription: "ASF with a stream header after a long object", type: .asf,
-            bytes: asf()),
+            testDescription: "ASF with a stream header after a long object",
+            type: .asf,
+            bytes: asf()
+        ),
     ]
 
     private static func padding(_ count: Int) -> Data {

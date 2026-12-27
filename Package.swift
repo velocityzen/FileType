@@ -65,8 +65,10 @@ let package = Package(
                 "FileType", "SampleFiles",
                 .product(name: "Bytes", package: "Bytes"),
                 .product(
-                    name: "HegelTesting", package: "hegel-swift",
-                    condition: .when(platforms: [.macOS, .linux])),
+                    name: "HegelTesting",
+                    package: "hegel-swift",
+                    condition: .when(platforms: [.macOS, .linux])
+                ),
             ],
             swiftSettings: settings
         ),

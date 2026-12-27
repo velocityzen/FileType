@@ -9,14 +9,16 @@ extension FileType {
 
     @available(*, deprecated, message: "Use read(from:matching:), which returns a Result")
     public static func detect(
-        contentsOf url: URL, matching group: FileTypeMIMEGroup
+        contentsOf url: URL,
+        matching group: FileTypeMIMEGroup
     ) throws -> FileType? {
         try read(from: url, matching: [group]).get()
     }
 
     @available(*, deprecated, message: "Use read(from:matching:), which returns a Result")
     public static func detect(
-        contentsOf url: URL, matching groups: [FileTypeMIMEGroup]
+        contentsOf url: URL,
+        matching groups: [FileTypeMIMEGroup]
     ) throws -> FileType? {
         try read(from: url, matching: groups).get()
     }
@@ -28,14 +30,16 @@ extension FileType {
 
     @available(*, deprecated, message: "Use read(from:matching:), which returns a Result")
     public static func detect(
-        using fileHandle: FileHandle, matching group: FileTypeMIMEGroup
+        using fileHandle: FileHandle,
+        matching group: FileTypeMIMEGroup
     ) throws -> FileType? {
         try read(from: fileHandle, matching: [group]).get()
     }
 
     @available(*, deprecated, message: "Use read(from:matching:), which returns a Result")
     public static func detect(
-        using fileHandle: FileHandle, matching groups: [FileTypeMIMEGroup]
+        using fileHandle: FileHandle,
+        matching groups: [FileTypeMIMEGroup]
     ) throws -> FileType? {
         try read(from: fileHandle, matching: groups).get()
     }

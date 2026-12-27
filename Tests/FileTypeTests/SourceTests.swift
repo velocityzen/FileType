@@ -13,11 +13,14 @@ struct SourceTests {
     }
 
     @Test(
-        "a fixture has one type in data, at a URL and in a file handle", arguments: Fixtures.names)
+        "a fixture has one type in data, at a URL and in a file handle",
+        arguments: Fixtures.names
+    )
     func fixtureHasOneType(name: String) throws {
         try expectSameType(
             inFileAt: Fixtures.url(named: name),
-            as: FileType.detect(in: try Fixtures.data(named: name)))
+            as: FileType.detect(in: try Fixtures.data(named: name))
+        )
     }
 
     @Test("a file has one type if a part after byte 1,024 decides it", arguments: LateFile.all)
@@ -39,7 +42,9 @@ struct SourceTests {
 
     /// Expects a type at a URL and in a file handle.
     private func expectSameType(
-        inFileAt url: URL, as expected: FileType?, sourceLocation: SourceLocation = #_sourceLocation
+        inFileAt url: URL,
+        as expected: FileType?,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) throws {
         let fileHandle = try FileHandle(forReadingFrom: url)
         defer { try? fileHandle.close() }

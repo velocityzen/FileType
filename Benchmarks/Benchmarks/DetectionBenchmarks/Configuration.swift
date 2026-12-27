@@ -43,7 +43,8 @@ extension Benchmark.Configuration {
     ///     measurement itself has little effect. Use `.one` for calls that take about a
     ///     millisecond or more.
     static func detection(
-        _ tags: [String: String] = [:], scaling: BenchmarkScalingFactor = .kilo
+        _ tags: [String: String] = [:],
+        scaling: BenchmarkScalingFactor = .kilo
     ) -> Self {
         .init(
             metrics: detectionMetrics,
@@ -58,7 +59,8 @@ extension Benchmark.Configuration {
                     return (
                         metric, BenchmarkThresholds(relative: isChecked ? [.p50: tolerance] : [:])
                     )
-                })
+                }
+            )
         )
     }
 }

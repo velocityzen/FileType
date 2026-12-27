@@ -16,8 +16,10 @@ func tiffFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderErr
         .flatMap { directory in
             file.integer(UInt16.self, at: directory, order: .littleEndian).flatMap { count in
                 file.decode(
-                    at: directory + 2, upTo: min(Int(count), maximumTagCount) * tagSize,
-                    cameraFormat(inTags:))
+                    at: directory + 2,
+                    upTo: min(Int(count), maximumTagCount) * tagSize,
+                    cameraFormat(inTags:)
+                )
             }
         }
 }

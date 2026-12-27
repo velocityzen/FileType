@@ -11,7 +11,8 @@ package enum Fixtures {
     /// The names of all fixtures, in alphabetical order.
     package static let names: [String] =
         ((try? FileManager.default.contentsOfDirectory(
-            atPath: directory.path(percentEncoded: false))) ?? [])
+            atPath: directory.path(percentEncoded: false)
+        )) ?? [])
         .filter { $0.hasPrefix("fixture") }
         .sorted()
 
