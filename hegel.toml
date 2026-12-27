@@ -1,0 +1,12 @@
+# Hegel settings for the property tests in Tests/FileTypePropertyTests.
+#
+# On a CI server the shipped `ci` profile is derandomized: every push and pull
+# request sees the same inputs. Select `nightly` for a scheduled or deep run,
+# so each run tries new ones:
+#
+#   HEGEL_DEFAULT_PROFILE=nightly HEGEL_TEST_CASES_SCALE=10 swift test --filter Properties
+#
+# Each test sets its own number of test cases, which overrides a profile's
+# test_cases. HEGEL_TEST_CASES_SCALE multiplies them instead.
+[profiles.nightly]
+derandomize = false

@@ -1,0 +1,33 @@
+name: Nightly
+
+# Deeper runs than every push can afford: the property tests with hegel.toml's
+# nightly profile, so each run tries new inputs, and ten times their usual
+# number of test cases.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A scheduled run has no change to compare with, so zizmor audits every
+  # workflow first, and the tests wait for it.
+  zizmor:
+    name: zizmor
+    uses: velocityzen/actions/.github/workflows/zizmor.yml@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+
+  # On macOS, and on Linux x86_64 and arm64. A failure's report ends with a
+  # `.hegel(reproducing:)` trait that replays its minimal example locally.
+  nightly:
+    name: Nightly
+    needs: zizmor
+    uses: velocityzen/actions/.github/workflows/swift-nightly.yml@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+    with:
+      swift-version: "6.4"
+      # The package needs macOS 27, which only the xcode-27 image (a public preview) runs
+      macos-runner: xcode-27
+      xcode: /Applications/Xcode_27.1.app
+      arguments: --filter Properties
+      scale: "10"

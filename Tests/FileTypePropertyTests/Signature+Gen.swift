@@ -6,9 +6,12 @@ import HegelTesting
 @testable import FileType
 
 extension Signature {
-    /// Draws bytes that have the signature. The bytes that it does not mention are zero.
-    func draw(_ tc: TestCase) throws -> [UInt8] {
-        var bytes: [UInt8] = []
+    /// Draws bytes that have the signature.
+    ///
+    /// - Parameter other: The bytes that the signature does not mention. After their end, such
+    ///   bytes are zero.
+    func draw(_ tc: TestCase, over other: [UInt8] = []) throws -> [UInt8] {
+        var bytes = other
         try place(in: &bytes, tc)
         return bytes
     }
