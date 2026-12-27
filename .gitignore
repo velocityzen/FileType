@@ -4,3 +4,5 @@
 /*.xcodeproj
 xcuserdata/
 .claude
+/Benchmarks/.build
+/Benchmarks/.benchmarkBaselines

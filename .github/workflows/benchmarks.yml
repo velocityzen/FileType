@@ -1,0 +1,25 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  # Benchmarks this commit and the one it is compared with: a pull request's
+  # base, or the commit a push went on top of. Every metric's change goes in
+  # the run's summary. The run fails only on the metrics the benchmarks give
+  # thresholds to, the allocation and ARC counts, because times on a shared
+  # runner are too noisy to fail on.
+  compare:
+    name: Compare Benchmarks
+    uses: velocityzen/actions/.github/workflows/swift-benchmarks.yml@2c9692c9cc281d73291483a8af2f604a2e28e5f3 # v1.5.0
+    with:
+      swift-version: "6.4"
+      # The benchmarks need macOS 27, which only the xcode-27 image (a public preview) runs
+      macos-runner: xcode-27
+      xcode: /Applications/Xcode_27.1.app
