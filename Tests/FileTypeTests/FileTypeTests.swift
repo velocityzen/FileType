@@ -176,7 +176,7 @@ struct FileTypeTests {
 
     @Test("keeps detector metadata in sync")
     func keepsDetectorMetadataInSync() {
-        #expect(Set(FileTypeMatch.all.map(\.type)) == Set(FileType.all.keys))
+        #expect(Set(FormatRule.all.flatMap(\.formats)) == Set(Format.allCases))
     }
 
     @Test("returns deterministic metadata ordering")
@@ -236,13 +236,16 @@ struct FileTypeTests {
         #expect(FileType.dataRequirement(for: [.ac3, .docx]) == .fullFile)
     }
 
-    @Test("reads 64-bit integers correctly")
-    func reads64BitIntegersCorrectly() {
-        let bigEndianBytes = Data([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08])
-        let littleEndianBytes = Data([0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01])
-
-        #expect(bigEndianBytes.getUInt64BE() == 0x0102_0304_0506_0708)
-        #expect(littleEndianBytes.getUInt64LE() == 0x0102_0304_0506_0708)
+    @Test("states a prefix only if it is enough", arguments: Fixtures.names)
+    func statesASufficientPrefix(name: String) throws {
+        let data = try Fixtures.data(named: name)
+        // The size of an ID3 header comes on top of the prefix
+        guard let type = FileType.detect(in: data), !data.starts(with: Data("ID3".utf8)),
+            case .prefix(let count) = FileType.dataRequirement(for: type.type)
+        else {
+            return
+        }
+        #expect(FileType.detect(in: data.prefix(count)) == type)
     }
 
     @Test("detects Windows registry export variants")

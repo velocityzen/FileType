@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 extension FileType {
     private static let fileTypesByMIME: [String: [FileType]] = {
-        Dictionary(grouping: FileType.all.values, by: \.mime)
+        Dictionary(grouping: Format.allCases.map(\.fileType), by: \.mime)
     }()
 
     /// Detect a file type from a Uniform Type Identifier string.
@@ -40,13 +40,9 @@ extension FileType {
         }
 
         // Fall back to extension-only lookup
-        if let ext {
-            for fileType in FileType.all.values where fileType.ext == ext {
-                return fileType
-            }
+        return ext.flatMap { ext in
+            Format.allCases.lazy.map(\.fileType).first { $0.ext == ext }
         }
-
-        return nil
     }
 }
 #endif

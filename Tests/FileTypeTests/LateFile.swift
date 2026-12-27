@@ -7,8 +7,6 @@ import Testing
 struct LateFile: Sendable, CustomTestStringConvertible {
     let testDescription: String
     let type: FileTypeExtension
-    /// Whether FileType finds the type in data, but not in a file.
-    var isLostInFiles = true
     let bytes: Data
 }
 
@@ -38,10 +36,9 @@ extension LateFile {
         LateFile(
             testDescription: "MPD with a character that byte 1,024 cuts", type: .mpd,
             bytes: manifest(cutAt: 1_024)),
-        // The start of the file is enough for the type, so it is not lost
         LateFile(
             testDescription: "ASF with a stream header after a long object", type: .asf,
-            isLostInFiles: false, bytes: asf()),
+            bytes: asf()),
     ]
 
     private static func padding(_ count: Int) -> Data {

@@ -9,12 +9,12 @@ import Testing
 
 @Suite("MIME group properties", .hegel)
 struct GroupProperties {
-    /// Bytes that start with the signature of a rule, or any bytes.
+    /// Bytes that have the signature of a rule, or any bytes.
     static let bytes: Gen<[UInt8]> = Gen { tc in
-        let signatures = FileTypeMatch.all.flatMap { rule in
-            (rule.matchBytes ?? []) + (rule.matchString ?? []).map { Array($0.utf8) }
-        }
-        let start = try tc.draw(.oneOf(.element(of: signatures), .bytes(count: 0...8)))
+        let start = try tc.draw(
+            .oneOf(
+                Gen { tc in try tc.draw(.element(of: FormatRule.all)).signature.draw(tc) },
+                .bytes(count: 0...8)))
         return start + (try tc.draw(.bytes(count: 0...40)))
     }
 

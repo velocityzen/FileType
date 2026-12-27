@@ -157,10 +157,6 @@ resolves a UTI identifier string to a file type using the system's UTType mappin
 
 resolves a `UTType` value to a file type using its MIME type and file extension
 
-### Deprecated compatibility APIs
-
-`getFor(...)` and `getBytesCountFor(...)` remain as deprecated wrappers for older callers.
-
 ## Supported file types
 
 - [`3g2`](https://en.wikipedia.org/wiki/3GP_and_3G2#3G2) - Multimedia container format defined by the 3GPP2 for 3G CDMA2000 multimedia services
