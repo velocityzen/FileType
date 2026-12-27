@@ -4,7 +4,7 @@ import Bytes
 ///
 /// The chunk with the animation is always before the first chunk with pixels. This reads only the
 /// names of the chunks, and it does not need the pixels.
-func pngFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func pngFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     let isDecisive = { (name: ChunkName) in name == "acTL" || name == "IDAT" }
     return unfold(from: 8, until: isDecisive) { offset in
         file.decode(at: offset, upTo: 8) { header in

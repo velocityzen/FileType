@@ -175,9 +175,18 @@ struct FileTypeTests {
         #expect(coveredTypes == Set(FileTypeExtension.allCases))
     }
 
-    @Test("keeps detector metadata in sync")
-    func keepsDetectorMetadataInSync() {
-        #expect(Set(FormatRule.all.flatMap(\.formats)) == Set(Format.allCases))
+    @Test(
+        "defines every type, and each type with one extension",
+        arguments: FileTypeExtension.allCases)
+    func definesEveryType(_ type: FileTypeExtension) {
+        #expect(Set(FileType.all(for: type).map(\.ext)).count == 1)
+    }
+
+    @Test("a rule with a check finds each extension only once")
+    func checksFindEachExtensionOnce() {
+        for types in FormatRule.all.map({ $0.types.map(\.type) }) {
+            #expect(Set(types).count == types.count)
+        }
     }
 
     @Test("returns deterministic metadata ordering")
@@ -190,6 +199,14 @@ struct FileTypeTests {
                 "image/heif",
                 "image/heif-sequence",
             ])
+    }
+
+    @Test("an extension alone gives the most general type")
+    func extensionGivesTheMostGeneralType() {
+        #expect(FileType.mostGeneralType(withExtension: "mpg")?.mime == "video/mpeg")
+        #expect(FileType.mostGeneralType(withExtension: "heic")?.mime == "image/heif")
+        #expect(FileType.mostGeneralType(withExtension: "7z")?.type == .sevenz)
+        #expect(FileType.mostGeneralType(withExtension: "unknown") == nil)
     }
 
     @Test("exposes canonical extensions for public enum cases")

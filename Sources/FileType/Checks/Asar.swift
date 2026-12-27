@@ -17,7 +17,7 @@ private struct AsarHeader: Decodable {
 }
 
 /// Recognizes an asar archive by the list of files in its header.
-func asarFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func asarFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.integer(UInt32.self, at: 12, order: .littleEndian).flatMap { size in
         guard size <= maximumHeaderSize else {
             return .success(nil)

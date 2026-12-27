@@ -4,7 +4,7 @@ import Bytes
 let matroskaHeaderSize = 4_096
 
 /// Tells WebM from the other Matroska files, by the document type in the header.
-func matroskaFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func matroskaFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.section(at: 0, count: min(matroskaHeaderSize, file.size)).flatMap { header in
         // Two bytes name the element, one has its size, and the text follows
         header.firstOffset(of: [0x42, 0x82]).flatMapFound { element in

@@ -47,16 +47,16 @@ struct DetectionProperties {
             // parts are read at most four times.
             let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
 
-            let format = FormatRule.all.format(of: ByteSection(ByteReader(bytes, limit: .max)))
-            let limited = FormatRule.all.format(of: ByteSection(ByteReader(bytes, limit: limit)))
-            #expect(throws: Never.self) { try format.get() }
-            #expect(limited == format)
+            let type = FormatRule.all.type(of: ByteSection(ByteReader(bytes, limit: .max)))
+            let limited = FormatRule.all.type(of: ByteSection(ByteReader(bytes, limit: limit)))
+            #expect(throws: Never.self) { try type.get() }
+            #expect(limited == type)
 
             let isChecked = FormatRule.all.contains {
                 $0.requirement == .fullFile && $0.signature.matches(bytes.bytes)
             }
             try tc.event(
-                isChecked ? "checked" : try format.get() == nil ? "unknown" : "signature only")
+                isChecked ? "checked" : try type.get() == nil ? "unknown" : "signature only")
         }
     }
 
@@ -89,11 +89,11 @@ struct DetectionProperties {
         }
     }
 
-    /// The bytes that a signature describes have it. If no check is necessary, the format is that
+    /// The bytes that a signature describes have it. If no check is necessary, the type is that
     /// of the rule, or of an earlier rule.
     /// Safety. Model: the rules one by one.
     @Test(.hegel(testCases: 3_000))
-    func signaturesGiveTheirFormat() throws {
+    func signaturesGiveTheirType() throws {
         try property(reaching: ["this rule", "an earlier rule"]) { tc in
             let rules = FormatRule.all
             let index = try tc.draw(.int(in: 0...rules.count - 1), named: "rule")
@@ -111,13 +111,13 @@ struct DetectionProperties {
             #expect(hasSignature)
 
             let section = ByteSection(ByteReader(Data(bytes)))
-            let format = try rules.format(of: section).get()
+            let type = try rules.type(of: section).get()
             // A tar header has a checksum, but its rule reads no more than the signature needs
-            if rule.requirement == .prefix(rule.signature.length), rule.formats != [.tar] {
-                #expect(try [rule].format(of: section).get() == rule.formats.first)
-                let earlier = rules[...index].flatMap(\.formats)
-                #expect(format.map(earlier.contains) == true)
-                try tc.event(format == rule.formats.first ? "this rule" : "an earlier rule")
+            if rule.requirement == .prefix(rule.signature.length), rule.types.first?.type != .tar {
+                #expect(try [rule].type(of: section).get() == rule.types.first)
+                let earlier = rules[...index].flatMap(\.types)
+                #expect(type.map(earlier.contains) == true)
+                try tc.event(type == rule.types.first ? "this rule" : "an earlier rule")
             }
         }
     }

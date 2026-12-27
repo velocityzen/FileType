@@ -18,8 +18,8 @@ extension FileType {
     }
 
     private static func detect(in data: Data, with rules: [FormatRule]) -> FileType? {
-        switch rules.format(of: ByteSection(ByteReader(data))) {
-            case .success(let format): format?.fileType
+        switch rules.type(of: ByteSection(ByteReader(data))) {
+            case .success(let type): type
             // Bytes in memory are always readable
             case .failure: nil
         }

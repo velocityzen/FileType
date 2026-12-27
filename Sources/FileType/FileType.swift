@@ -21,13 +21,17 @@ extension FileType {
         typesByMIMEGroup[group] ?? []
     }
 
-    private static let typesByExtension = sortedTypes(by: \.type)
-    private static let typesByMIMEGroup = sortedTypes(by: \.mimeGroup)
-
-    private static func sortedTypes<Key: Hashable>(by key: (FileType) -> Key) -> [Key: [FileType]] {
-        Dictionary(grouping: Format.allCases.map(\.fileType), by: key)
-            .mapValues { types in types.sorted(by: isBefore) }
+    /// Returns the type with an extension. If there are several, this is the most general one.
+    static func mostGeneralType(withExtension ext: String) -> FileType? {
+        // The rule for a general type comes after the rules for the more exact ones
+        FormatRule.all.reversed().lazy.flatMap(\.types).first { $0.ext == ext }
     }
+
+    /// All types that the rules can find, in the order of their extensions.
+    static let all: [FileType] = Set(FormatRule.all.flatMap(\.types)).sorted(by: isBefore)
+
+    private static let typesByExtension = Dictionary(grouping: all, by: \.type)
+    private static let typesByMIMEGroup = Dictionary(grouping: all, by: \.mimeGroup)
 
     /// Orders types by their extension, and then by their MIME type.
     private static func isBefore(_ left: FileType, _ right: FileType) -> Bool {

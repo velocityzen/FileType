@@ -1,20 +1,13 @@
 import Bytes
 import Foundation
 
-/// The formats that a ZIP archive can have, if it is more than an archive.
-let zipContentFormats: [Format] = [
-    .xpi, .jar, .apk, .docx, .docm, .dotx, .dotm, .pptx, .pptm, .ppsx, .ppsm, .potx, .potm,
-    .xlsx, .xlsm, .xltx, .xltm, .vsdx, .epub, .odt, .ott, .ods, .ots, .odp, .otp, .odg, .otg,
-    .threemf,
-]
-
 /// Finds the format of the content of a ZIP archive.
 ///
 /// This has three steps: read the entries, collect the evidence, and decide.
-func zipFormat(_ archive: ByteSection) -> Result<Format?, ByteReaderError> {
+func zipFormat(_ archive: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     zipEntries(in: archive)
         .flatMap { entries in ZipEvidence.collect(from: entries, in: archive) }
-        .map(\.format)
+        .map(\.type)
 }
 
 /// What the entries of a ZIP archive say about its content.
@@ -62,13 +55,13 @@ extension ZipEvidence {
         entries.first { $0.name == name }?.text(in: archive) ?? .success(nil)
     }
 
-    /// The format that the evidence shows, or `nil` if the file is only an archive.
-    var format: Format? {
+    /// The type that the evidence shows, or `nil` if the file is only an archive.
+    var type: FileTypeExtension? {
         if hasMozillaSignature {
             return .xpi
         }
-        return mimeType.flatMap(Format.init(packageType:))
-            ?? mainPartType.flatMap(Format.init(packageType:))
+        return mimeType.flatMap(ZipDocument.type(withMIMEType:))
+            ?? mainPartType.flatMap(ZipDocument.type(withMIMEType:))
             // An Android app also has the manifest of a Java archive
             ?? (hasAndroidProgram ? .apk : hasJavaManifest ? .jar : hasModel ? .threemf : nil)
     }
@@ -82,8 +75,6 @@ private func isAndroidProgram(_ name: String) -> Bool {
             && name.dropFirst(7).dropLast(4).allSatisfy(\.isNumber)
 }
 
-private let modelType = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
-
 /// Returns the type of the main part from the list of types in an Office file or a 3MF model.
 ///
 /// The type of the main part of an Office file ends with `.main+xml`. The part before that is the
@@ -94,59 +85,6 @@ private func mainPartType(inContentTypes xml: String) -> String? {
         let start = xml[..<end].lastIndex(of: "\"").map(xml.index(after:)) ?? xml.startIndex
         return String(xml[start..<end])
     }
+    let modelType = ZipDocument.modelType
     return xml.contains("contenttype=\"\(modelType)\"") ? modelType : nil
-}
-
-extension Format {
-    /// Finds the format of a package from the MIME type that it gives itself.
-    init?(packageType: String) {
-        switch packageType.lowercased() {
-            case "application/epub+zip": self = .epub
-            case "application/vnd.oasis.opendocument.text": self = .odt
-            case "application/vnd.oasis.opendocument.text-template": self = .ott
-            case "application/vnd.oasis.opendocument.spreadsheet": self = .ods
-            case "application/vnd.oasis.opendocument.spreadsheet-template": self = .ots
-            case "application/vnd.oasis.opendocument.presentation": self = .odp
-            case "application/vnd.oasis.opendocument.presentation-template": self = .otp
-            case "application/vnd.oasis.opendocument.graphics": self = .odg
-            case "application/vnd.oasis.opendocument.graphics-template": self = .otg
-            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-                self = .docx
-            case "application/vnd.openxmlformats-officedocument.wordprocessingml.template":
-                self = .dotx
-            case "application/vnd.ms-word.document.macroenabled",
-                "application/vnd.ms-word.document.macroenabled.12":
-                self = .docm
-            case "application/vnd.ms-word.template.macroenabledtemplate",
-                "application/vnd.ms-word.template.macroenabled.12":
-                self = .dotm
-            case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": self = .xlsx
-            case "application/vnd.openxmlformats-officedocument.spreadsheetml.template":
-                self = .xltx
-            case "application/vnd.ms-excel.sheet.macroenabled",
-                "application/vnd.ms-excel.sheet.macroenabled.12":
-                self = .xlsm
-            case "application/vnd.ms-excel.template.macroenabled",
-                "application/vnd.ms-excel.template.macroenabled.12":
-                self = .xltm
-            case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-                self = .pptx
-            case "application/vnd.openxmlformats-officedocument.presentationml.slideshow":
-                self = .ppsx
-            case "application/vnd.openxmlformats-officedocument.presentationml.template":
-                self = .potx
-            case "application/vnd.ms-powerpoint.presentation.macroenabled",
-                "application/vnd.ms-powerpoint.presentation.macroenabled.12":
-                self = .pptm
-            case "application/vnd.ms-powerpoint.slideshow.macroenabled",
-                "application/vnd.ms-powerpoint.slideshow.macroenabled.12":
-                self = .ppsm
-            case "application/vnd.ms-powerpoint.template.macroenabled",
-                "application/vnd.ms-powerpoint.template.macroenabled.12":
-                self = .potm
-            case "application/vnd.ms-visio.drawing", "application/vnd.visio": self = .vsdx
-            case modelType: self = .threemf
-            default: return nil
-        }
-    }
 }

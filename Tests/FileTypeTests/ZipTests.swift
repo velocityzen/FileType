@@ -143,18 +143,17 @@ struct ZipTests {
             (
                 ZipEvidence(mimeType: "application/epub+zip", hasMozillaSignature: true), .xpi
             ),
-        ] as [(ZipEvidence, Format?)])
-    func decision(evidence: ZipEvidence, expected: Format?) {
-        #expect(evidence.format == expected)
+        ] as [(ZipEvidence, FileTypeExtension?)])
+    func decision(evidence: ZipEvidence, expected: FileTypeExtension?) {
+        #expect(evidence.type == expected)
     }
 
-    @Test("the type of a package gives its format", arguments: zipContentFormats)
-    func packageTypes(format: Format) {
-        // Apps and Java archives do not have a type of their own in the file
-        guard ![.xpi, .jar, .apk, .threemf].contains(format) else {
-            return
+    @Test("the MIME type inside a document gives its type", arguments: ZipDocument.all)
+    func documentTypes(document: ZipDocument) {
+        for mimeType in document.mimeTypes {
+            #expect(ZipDocument.type(withMIMEType: mimeType) == document.type.type)
+            #expect(ZipDocument.type(withMIMEType: mimeType.uppercased()) == document.type.type)
         }
-        #expect(Format(packageType: format.fileType.mime.uppercased()) == format)
     }
 
     // MARK: The cost
@@ -168,7 +167,7 @@ struct ZipTests {
         }
         for size in [0, 10_000_000] {
             let file = section(archive(size), limit: 1_024 + 10 * ByteReader.minimumCost)
-            #expect(FormatRule.all.format(of: file) == .success(.epub))
+            #expect(FormatRule.all.type(of: file).map(\.?.type) == .success(.epub))
         }
     }
 
@@ -178,6 +177,6 @@ struct ZipTests {
         let archive = section(
             ZipArchive(Array(repeating: text, count: 1_000)),
             limit: 1_000 * 2 * ByteReader.minimumCost + 110_000)
-        #expect(FormatRule.all.format(of: archive) == .success(.zip))
+        #expect(FormatRule.all.type(of: archive).map(\.?.type) == .success(.zip))
     }
 }

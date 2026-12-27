@@ -13,7 +13,7 @@ extension FormatRule {
             return rulesByMIMEGroup[group] ?? []
         }
         return all.compactMap { rule in
-            rule.limited { groups.contains($0.fileType.mimeGroup) }
+            rule.limited { groups.contains($0.mimeGroup) }
         }
     }
 
@@ -26,8 +26,8 @@ extension FormatRule {
     /// types of that list.
     private static func rules<Key: Hashable>(by key: (FileType) -> Key) -> [Key: [FormatRule]] {
         all.reduce(into: [:]) { rules, rule in
-            for value in Set(rule.formats.map { key($0.fileType) }) {
-                rules[value, default: []] += [rule.limited { key($0.fileType) == value }].compact()
+            for value in Set(rule.types.map(key)) {
+                rules[value, default: []] += [rule.limited { key($0) == value }].compact()
             }
         }
     }

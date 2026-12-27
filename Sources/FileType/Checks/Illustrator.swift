@@ -12,7 +12,7 @@ private let privateDataName = Array("AIPrivateData".utf8)
 ///
 /// Illustrator keeps its own data in the file, under names that start with `AIPrivateData`. They
 /// can be anywhere, so this searches the whole file.
-func illustratorFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func illustratorFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.limited(to: searchLimit)
         .section(from: searchStart)
         .flatMap { $0.firstOffset(of: privateDataName) }

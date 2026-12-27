@@ -58,7 +58,6 @@ extension FileType {
         of reader: ByteReader, matching groups: [FileTypeMIMEGroup]?
     ) -> Result<FileType?, ByteReaderError> {
         (groups.map(FormatRule.rules(for:)) ?? FormatRule.all)
-            .format(of: ByteSection(reader))
-            .map { $0?.fileType }
+            .type(of: ByteSection(reader))
     }
 }

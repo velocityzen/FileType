@@ -28,15 +28,15 @@ struct ZipProperties {
 
             let archive = ZipArchive(parts.map(\.entry), comment: Data(comment))
             let (event, expected) = Self.expected(parts)
-            #expect(FileType.detect(in: archive.bytes)?.type == expected.fileType.type)
+            #expect(FileType.detect(in: archive.bytes)?.type == expected)
             try tc.event(event)
         }
     }
 
     /// One entry of an archive, by what it says about the archive.
     enum Part: Sendable {
-        case mimeType(Format?, isDeflated: Bool)
-        case contentTypes(Format?, isDeflated: Bool)
+        case mimeType(FileTypeExtension?, isDeflated: Bool)
+        case contentTypes(FileTypeExtension?, isDeflated: Bool)
         case mozillaSignature
         case androidProgram(String)
         case javaManifest
@@ -44,17 +44,17 @@ struct ZipProperties {
         case other(String, [UInt8])
     }
 
-    private static func expected(_ parts: [Part]) -> (event: String, Format) {
+    private static func expected(_ parts: [Part]) -> (event: String, FileTypeExtension) {
         // Only the first entry with a name counts, also if its type is not known
         let mimeType = parts.compactMap(\.typeInMimetype).first ?? nil
         let mainPart = parts.compactMap(\.typeOfMainPart).first ?? nil
         let has = { (isPart: (Part) -> Bool) in parts.contains(where: isPart) }
         return if has({ if case .mozillaSignature = $0 { true } else { false } }) {
             ("add-on", .xpi)
-        } else if let format = mimeType {
-            ("type in mimetype", format)
-        } else if let format = mainPart {
-            ("type of the main part", format)
+        } else if let type = mimeType {
+            ("type in mimetype", type)
+        } else if let type = mainPart {
+            ("type of the main part", type)
         } else if has({ if case .androidProgram = $0 { true } else { false } }) {
             ("Android", .apk)
         } else if has({ if case .javaManifest = $0 { true } else { false } }) {
@@ -81,24 +81,24 @@ struct ZipProperties {
                             ])))
                 case 4:
                     .contentTypes(
-                        try tc.draw(.optional(.element(of: officeFormats))),
+                        try tc.draw(.optional(.element(of: officeTypes))),
                         isDeflated: try tc.draw(.bool()))
                 case 5:
                     .mimeType(
-                        try tc.draw(.optional(.element(of: documentFormats))),
+                        try tc.draw(.optional(.element(of: documentTypes))),
                         isDeflated: try tc.draw(.bool()))
                 default: .mozillaSignature
             }
         }
     }
 
-    /// The formats that have the entry `mimetype`.
-    private static let documentFormats: [Format] = [
+    /// The types that have the entry `mimetype`.
+    private static let documentTypes: [FileTypeExtension] = [
         .epub, .odt, .ott, .ods, .ots, .odp, .otp, .odg, .otg,
     ]
 
-    /// The formats that have the entry `[Content_Types].xml` with a main part.
-    private static let officeFormats: [Format] = [
+    /// The types that have the entry `[Content_Types].xml` with a main part.
+    private static let officeTypes: [FileTypeExtension] = [
         .docx, .docm, .dotx, .dotm, .pptx, .pptm, .ppsx, .ppsm, .potx, .potm, .xlsx, .xlsm,
         .xltx, .xltm, .vsdx,
     ]
@@ -125,26 +125,30 @@ struct ZipProperties {
 
 extension ZipProperties.Part {
     /// The type that this part gives, `.some(nil)` if it is not known, or `nil` for other parts.
-    fileprivate var typeInMimetype: Format?? {
-        if case .mimeType(let format, _) = self { .some(format) } else { nil }
+    fileprivate var typeInMimetype: FileTypeExtension?? {
+        if case .mimeType(let type, _) = self { .some(type) } else { nil }
     }
 
-    fileprivate var typeOfMainPart: Format?? {
-        if case .contentTypes(let format, _) = self { .some(format) } else { nil }
+    fileprivate var typeOfMainPart: FileTypeExtension?? {
+        if case .contentTypes(let type, _) = self { .some(type) } else { nil }
+    }
+
+    private static func mime(of type: FileTypeExtension) -> String {
+        FileType.all(for: type).first?.mime ?? ""
     }
 
     var entry: ZipArchive.Entry {
         switch self {
-            case .mimeType(let format, let isDeflated):
+            case .mimeType(let type, let isDeflated):
                 ZipArchive.Entry(
-                    "mimetype", format?.fileType.mime ?? "text/plain", isDeflated: isDeflated)
-            case .contentTypes(let format, let isDeflated):
+                    "mimetype", type.map(Self.mime) ?? "text/plain", isDeflated: isDeflated)
+            case .contentTypes(let type, let isDeflated):
                 ZipArchive.Entry(
                     "[Content_Types].xml",
                     "<Types><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                        + (format.map {
+                        + (type.map {
                             "<Override PartName=\"/a.xml\" "
-                                + "ContentType=\"\($0.fileType.mime).main+xml\"/>"
+                                + "ContentType=\"\(Self.mime(of: $0)).main+xml\"/>"
                         } ?? "") + "</Types>",
                     isDeflated: isDeflated)
             case .mozillaSignature: ZipArchive.Entry("META-INF/mozilla.rsa")

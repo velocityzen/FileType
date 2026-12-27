@@ -6,7 +6,7 @@ let tarHeaderSize = 512
 private let checksumField = 148..<156
 
 /// Recognizes a tar archive by the checksum of its first header.
-func tarFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func tarFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.decode(at: 0, upTo: tarHeaderSize) { header in
         let expected = header.text(
             at: checksumField.lowerBound, count: checksumField.count, encoding: .isoLatin1)

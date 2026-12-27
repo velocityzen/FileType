@@ -8,7 +8,7 @@ let manifestStartSize = 16_384
 ///
 /// The start of the file decides. A character that is cut at the end of the start is not an error,
 /// and a character that is not valid is not an error either.
-func manifestFormat(_ file: ByteSection) -> Result<Format?, ByteReaderError> {
+func manifestFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.decode(at: 0, upTo: manifestStartSize) { start in
         let text = String(startOfTextFile: start).drop(while: \.isWhitespace)
         if text.prefix(7).uppercased() == "#EXTM3U" {
