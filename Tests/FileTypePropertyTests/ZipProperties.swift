@@ -17,11 +17,11 @@
         func entriesDecideTheType() throws {
             try property(reaching: [
                 "add-on", "type in mimetype", "type of the main part", "Android", "Java", "model",
-                "only an archive",
+                "Keynote", "Numbers", "Pages", "only an archive",
             ]) { tc in
                 // Few kinds of parts in one archive, so that the weaker ones decide too
                 let kinds = try tc.draw(
-                    .array(of: .int(in: 0...6), count: 1...3),
+                    .array(of: .int(in: 0...7), count: 1...3),
                     named: "kinds of parts"
                 )
                 let parts = try tc.draw(
@@ -45,7 +45,13 @@
             case androidProgram(String)
             case javaManifest
             case model(String)
+            case iWork(IWorkPart)
             case other(String, [UInt8])
+        }
+
+        /// One entry of an iWork document.
+        enum IWorkPart: CaseIterable, Sendable {
+            case mainPart, mainPartOfPages, slide, oldSlide, table
         }
 
         private static func expected(_ parts: [Part]) -> (event: String, FileTypeExtension) {
@@ -53,6 +59,7 @@
             let mimeType = parts.compactMap(\.typeInMimetype).first ?? nil
             let mainPart = parts.compactMap(\.typeOfMainPart).first ?? nil
             let has = { (isPart: (Part) -> Bool) in parts.contains(where: isPart) }
+            let iWork = parts.compactMap { if case .iWork(let part) = $0 { part } else { nil } }
             return if has({ if case .mozillaSignature = $0 { true } else { false } }) {
                 ("add-on", .xpi)
             } else if let type = mimeType {
@@ -65,6 +72,14 @@
                 ("Java", .jar)
             } else if has({ if case .model = $0 { true } else { false } }) {
                 ("model", .threemf)
+            } else if let mainPart = iWork.first(where: { $0.isMainPart }) {
+                if iWork.contains(.slide) || iWork.contains(.oldSlide) {
+                    ("Keynote", .key)
+                } else if iWork.contains(.table), mainPart != .mainPartOfPages {
+                    ("Numbers", .numbers)
+                } else {
+                    ("Pages", .pages)
+                }
             } else {
                 ("only an archive", .zip)
             }
@@ -95,6 +110,7 @@
                             try tc.draw(.optional(.element(of: documentTypes))),
                             isDeflated: try tc.draw(.bool())
                         )
+                    case 6: .iWork(try tc.draw(.element(of: IWorkPart.allCases)))
                     default: .mozillaSignature
                 }
             }
@@ -116,7 +132,8 @@
             .element(of: [
                 "", "/", "a/", "ä/ö.txt", "mimetype ", "MIMETYPE", "a/mimetype", "META-INF/",
                 "META-INF/mozilla.sf", "meta-inf/manifest.mf", "classes.txt", "classesa.dex",
-                "lib/classes.dex", "3D/", "3D/texture.png", "models/a.model",
+                "lib/classes.dex", "3D/", "3D/texture.png", "models/a.model", "Index/",
+                "Index/Document.txt", "Index/Slide.iwa", "index/document.iwa",
             ]),
             Gen<String>.string(count: 0...20).map { "other/" + $0 }
         )
@@ -131,6 +148,23 @@
                 return (0..<count).map { [0x50, 0x4B, 0x05, 0x06][$0 % 4] }
             }
         )
+    }
+
+    extension ZipProperties.IWorkPart {
+        fileprivate var isMainPart: Bool { self == .mainPart || self == .mainPartOfPages }
+
+        fileprivate var entry: ZipArchive.Entry {
+            // The first bytes up to the type of the first object
+            let start: [UInt8] = [0, 19, 0, 0, 17, 64, 14, 0x08, 0x01, 0x12, 10, 0x08]
+            return switch self {
+                case .mainPart: ZipArchive.Entry("Index/Document.iwa", Data(start + [0x01]))
+                case .mainPartOfPages:
+                    ZipArchive.Entry("Index/Document.iwa", Data(start + [0x90, 0x4E]))
+                case .slide: ZipArchive.Entry("Index/TemplateSlide-12.iwa")
+                case .oldSlide: ZipArchive.Entry("Index/MasterSlide.iwa")
+                case .table: ZipArchive.Entry("Index/Tables/DataList.iwa")
+            }
+        }
     }
 
     extension ZipProperties.Part {
@@ -168,6 +202,7 @@
                 case .mozillaSignature: ZipArchive.Entry("META-INF/mozilla.rsa")
                 case .androidProgram(let name), .model(let name): ZipArchive.Entry(name)
                 case .javaManifest: ZipArchive.Entry("META-INF/MANIFEST.MF")
+                case .iWork(let part): part.entry
                 case .other(let name, let content): ZipArchive.Entry(name, Data(content))
             }
         }

@@ -24,10 +24,12 @@ struct ZipEvidence: Equatable {
     var hasJavaManifest = false
     /// Whether a 3MF model is there.
     var hasModel = false
+    /// The type of a document of Apple iWork.
+    var iWorkType: FileTypeExtension?
 }
 
 extension ZipEvidence {
-    /// Collects the evidence from the names of the entries, and from the text of two of them.
+    /// Collects the evidence from the names of the entries, and from the content of a few of them.
     ///
     /// Only the first entry with a name counts. So an archive with a thousand entries of the same
     /// name does not cost more than a correct one.
@@ -36,17 +38,20 @@ extension ZipEvidence {
         in archive: ByteSection
     ) -> Result<ZipEvidence, ByteReaderError> {
         text(of: "mimetype", entries, archive).flatMap { mimeType in
-            text(of: "[Content_Types].xml", entries, archive).map { contentTypes in
-                ZipEvidence(
-                    mimeType: mimeType,
-                    mainPartType: contentTypes.flatMap(mainPartType(inContentTypes:)),
-                    hasMozillaSignature: entries.contains { $0.name == "META-INF/mozilla.rsa" },
-                    hasAndroidProgram: entries.contains { isAndroidProgram($0.name) },
-                    hasJavaManifest: entries.contains { $0.name == "META-INF/MANIFEST.MF" },
-                    hasModel: entries.contains {
-                        $0.name.hasPrefix("3D/") && $0.name.hasSuffix(".model")
-                    }
-                )
+            text(of: "[Content_Types].xml", entries, archive).flatMap { contentTypes in
+                iWorkFormat(entries, in: archive).map { iWorkType in
+                    ZipEvidence(
+                        mimeType: mimeType,
+                        mainPartType: contentTypes.flatMap(mainPartType(inContentTypes:)),
+                        hasMozillaSignature: entries.contains { $0.name == "META-INF/mozilla.rsa" },
+                        hasAndroidProgram: entries.contains { isAndroidProgram($0.name) },
+                        hasJavaManifest: entries.contains { $0.name == "META-INF/MANIFEST.MF" },
+                        hasModel: entries.contains {
+                            $0.name.hasPrefix("3D/") && $0.name.hasSuffix(".model")
+                        },
+                        iWorkType: iWorkType
+                    )
+                }
             }
         }
     }
@@ -67,7 +72,7 @@ extension ZipEvidence {
         return mimeType.flatMap(ZipDocument.type(withMIMEType:))
             ?? mainPartType.flatMap(ZipDocument.type(withMIMEType:))
             // An Android app also has the manifest of a Java archive
-            ?? (hasAndroidProgram ? .apk : hasJavaManifest ? .jar : hasModel ? .threemf : nil)
+            ?? (hasAndroidProgram ? .apk : hasJavaManifest ? .jar : hasModel ? .threemf : iWorkType)
     }
 }
 

@@ -26,11 +26,29 @@ extension ZipEntry {
             .ignoringDamage()
     }
 
+    /// Reads the first bytes of the entry.
+    ///
+    /// - Returns: The bytes, or `nil` if the entry is damaged or compressed.
+    func start(upTo count: Int, in archive: ByteSection) -> Result<[UInt8]?, ByteReaderError> {
+        guard method == 0 else {
+            return .success(nil)
+        }
+        return contentOffset(in: archive)
+            .flatMap { archive.read(at: $0, upTo: min(count, compressedSize)) }
+            .map(Optional.some)
+            .ignoringDamage()
+    }
+
     /// Reads the bytes of the entry as the archive has them.
     private func compressedBytes(in archive: ByteSection) -> Result<[UInt8], ByteReaderError> {
+        contentOffset(in: archive).flatMap { archive.read(at: $0, count: compressedSize) }
+    }
+
+    /// Finds the content of the entry, which follows a second header.
+    private func contentOffset(in archive: ByteSection) -> Result<Int, ByteReaderError> {
         archive.decode(at: headerOffset, upTo: localHeaderSize, contentOffset(inLocalHeader:))
             .flatMap { .fromOptional($0, error: .damaged) }
-            .flatMap { archive.read(at: headerOffset + $0, count: compressedSize) }
+            .map { headerOffset + $0 }
     }
 }
 

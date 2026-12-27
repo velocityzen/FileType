@@ -45,6 +45,9 @@ extension FileTypeDefinition {
                     [0xC7, 0x71]
                     Size(6 ... .max)
                 }
+                // The two newer variants, and then the old one
+                "070701"
+                "070702"
                 "070707"
             }
         }
@@ -60,6 +63,16 @@ extension FileTypeDefinition {
         }
         FileTypeDefinition(.rpm, ext: "rpm", mime: "application/x-rpm") {
             [0xED, 0xAB, 0xEE, 0xDB]
+        }
+    }
+
+    /// The definition for the image of a disc. Only the bytes at 32 KB identify it.
+    @ListBuilder<FileTypeDefinition> static var discImages: [FileTypeDefinition] {
+        FileTypeDefinition(reads: .prefix(discImagePrefix), check: discImageFormat) {
+            // The start can have anything. A larger size here makes each detection read more.
+            Size(1 ... .max)
+        } types: {
+            FileType(type: .iso, ext: "iso", mime: "application/x-iso9660-image")
         }
     }
 }

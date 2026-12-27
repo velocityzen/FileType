@@ -20,6 +20,12 @@ extension FileTypeDefinition {
                 }
             }
         }
+        FileTypeDefinition(.class, ext: "class", mime: "application/java-vm") {
+            [0xCA, 0xFE, 0xBA, 0xBE]
+            // The version of Java. The first one has the number 45.
+            Binary([0x00], at: 6)
+            Byte(45...0xFF, at: 7)
+        }
         FileTypeDefinition(.wasm, ext: "wasm", mime: "application/wasm") { "\0asm" }
         // This library made the MIME type
         FileTypeDefinition(.ali, ext: "alias", mime: "application/x.apple.alias") {

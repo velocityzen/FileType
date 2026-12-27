@@ -74,7 +74,7 @@ struct ZipTests {
                 isDeflated: isDeflated
             ),
             .init("META-INF/mozilla.rsa"), .init("META-INF/MANIFEST.MF"), .init("classes12.dex"),
-            .init("3D/box.model"),
+            .init("3D/box.model"), .init("Index/Document.iwa"),
         ])
         let archiveSection = section(archive)
         let found = try zipEntries(in: archiveSection)
@@ -87,9 +87,48 @@ struct ZipTests {
                     hasMozillaSignature: true,
                     hasAndroidProgram: true,
                     hasJavaManifest: true,
-                    hasModel: true
+                    hasModel: true,
+                    iWorkType: .pages
                 )
         )
+    }
+
+    /// The start of the main part of an iWork document, up to the type of its first object.
+    private static func mainPart(_ type: [UInt8]) -> Data {
+        Data([0x00, 0x13, 0x00, 0x00, 0x11, 0x40, 0x0E, 0x08, 0x01, 0x12, 0x0A, 0x08] + type)
+    }
+
+    @Test(
+        "the entries say which iWork app made a document",
+        arguments: [
+            (["Index/TemplateSlide.iwa"], [0x01], .key),
+            // The name in older versions
+            (["Index/MasterSlide-1-2.iwa", "Index/Tables/Tile.iwa"], [0x01], .key),
+            (["Index/Tables/Tile.iwa"], [0x01], .numbers),
+            (["Index/Tables/Tile.iwa"], [0x90, 0x4E], .pages),
+            (["Index/Slides.txt", "a/Index/Tables/Tile.iwa"], [0x90, 0x4E], .pages),
+        ] as [([String], [UInt8], FileTypeExtension)]
+    )
+    func iWorkDocuments(others: [String], type: [UInt8], expected: FileTypeExtension) {
+        let entries = others.map { ZipArchive.Entry($0) }
+        let mainPart = ZipArchive.Entry("Index/Document.iwa", Self.mainPart(type))
+        #expect(FileType.detect(in: ZipArchive(entries + [mainPart]).bytes)?.type == expected)
+        #expect(FileType.detect(in: ZipArchive([mainPart] + entries).bytes)?.type == expected)
+        // The other entries alone say nothing
+        #expect(FileType.detect(in: ZipArchive(entries).bytes)?.type == .zip)
+    }
+
+    @Test("a table is a spreadsheet if the main part cannot be read")
+    func iWorkDocumentWithDamage() {
+        let mainPart = Self.mainPart([0x90, 0x4E])
+        let table = ZipArchive.Entry("Index/Tables/Tile.iwa")
+        for content in [
+            ZipArchive.Entry("Index/Document.iwa", mainPart, isDeflated: true),
+            ZipArchive.Entry("Index/Document.iwa", mainPart.dropLast()),
+            ZipArchive.Entry("Index/Document.iwa"),
+        ] {
+            #expect(FileType.detect(in: ZipArchive([content, table]).bytes)?.type == .numbers)
+        }
     }
 
     @Test(
@@ -142,6 +181,8 @@ struct ZipTests {
         arguments: [
             (ZipEvidence(), nil),
             (ZipEvidence(hasModel: true), .threemf),
+            (ZipEvidence(iWorkType: .key), .key),
+            (ZipEvidence(hasModel: true, iWorkType: .key), .threemf),
             (ZipEvidence(hasJavaManifest: true, hasModel: true), .jar),
             (ZipEvidence(hasAndroidProgram: true, hasJavaManifest: true), .apk),
             (ZipEvidence(mimeType: "application/epub+zip", hasJavaManifest: true), .epub),

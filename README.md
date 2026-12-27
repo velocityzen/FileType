@@ -67,9 +67,10 @@ FileType reads only the parts that decide about the type. So the size of a file 
 | Files | What it reads |
 | --- | --- |
 | Most types | the first 4 KB |
-| ZIP archives, and the types that are ZIP archives, such as DOCX, EPUB and JAR | the start, the list of entries at the end, and at most two small entries |
+| ZIP archives, and the types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | the start, the list of entries at the end, and a small part of at most three entries |
 | PDF | all of the file, in parts of 64 KB, because the text that identifies an Adobe Illustrator file can be anywhere |
 | PNG, TIFF and asar | the start, and the headers that the start points to |
+| ISO disc images, and files that the library does not know | the first 4 KB, and 6 bytes at 32 KB |
 
 If you download a file or read it from another source, `dataRequirement(for:)` says how much to get first:
 
@@ -150,8 +151,10 @@ The parameter `matching:` is optional.
 - [`bpg`](https://bellard.org/bpg/) — [image details](https://freewebptojpg.com/mime/image/bpg)
 - [`bz2`](https://en.wikipedia.org/wiki/Bzip2)
 - [`cab`](<https://en.wikipedia.org/wiki/Cabinet_(file_format)>)
+- [`caf`](https://en.wikipedia.org/wiki/Core_Audio_Format) - Apple Core Audio Format
 - [`cfb`](https://en.wikipedia.org/wiki/Compound_File_Binary_Format)
 - [`chm`](https://en.wikipedia.org/wiki/Microsoft_Compiled_HTML_Help) - Microsoft Compiled HTML Help
+- [`class`](https://en.wikipedia.org/wiki/Java_class_file) - Compiled Java class
 - [`cpio`](https://en.wikipedia.org/wiki/Cpio)
 - [`cr2`](https://fileinfo.com/extension/cr2) - Canon Raw image file (v2) — [image details](https://freewebptojpg.com/mime/image/canon-cr2)
 - [`cr3`](https://fileinfo.com/extension/cr3) - Canon Raw image file (v3) — [image details](https://freewebptojpg.com/mime/image/canon-cr3)
@@ -160,6 +163,7 @@ The parameter `matching:` is optional.
 - [`dat`](https://en.wikipedia.org/wiki/Windows_Registry) - Windows Registry hive
 - [`dcm`](https://en.wikipedia.org/wiki/DICOM#Data_format) — [image details](https://freewebptojpg.com/mime/image/dicom-rle) - DICOM Image File
 - [`deb`](<https://en.wikipedia.org/wiki/Deb_(file_format)>)
+- [`dff`](https://en.wikipedia.org/wiki/Direct_Stream_Digital) - Direct Stream Digital Interchange File Format (DSDIFF)
 - [`dmg`](https://en.wikipedia.org/wiki/Apple_Disk_Image)
 - [`dng`](https://en.wikipedia.org/wiki/Digital_Negative) — [image details](https://freewebptojpg.com/mime/image/dng) - Adobe Digital Negative image file
 - [`docm`](https://en.wikipedia.org/wiki/Office_Open_XML)
@@ -191,6 +195,7 @@ The parameter `matching:` is optional.
 - [`ico`](<https://en.wikipedia.org/wiki/ICO_(file_format)>) — [image details](https://freewebptojpg.com/mime/image/ico)
 - [`ics`](https://en.wikipedia.org/wiki/ICalendar#Data_format) - iCalendar
 - [`ism`](https://learn.microsoft.com/en-us/previous-versions/iis/smooth-streaming-client/iis-smooth-streaming-client-manifest-smoothstreamingmedia-element) - Microsoft Smooth Streaming manifest
+- [`iso`](https://en.wikipedia.org/wiki/ISO_9660) - Image of a disc (ISO 9660)
 - [`indd`](https://en.wikipedia.org/wiki/Adobe_InDesign#File_format)
 - [`it`](https://wiki.openmpt.org/Manual:_Module_formats#The_Impulse_Tracker_format_.28.it.29) - Audio module format: Impulse Tracker
 - [`j2c`](https://en.wikipedia.org/wiki/JPEG_2000) — [image details](https://freewebptojpg.com/mime/image/j2c) - JPEG 2000 codestream
@@ -203,6 +208,7 @@ The parameter `matching:` is optional.
 - [`jpx`](https://en.wikipedia.org/wiki/JPEG_2000) — [image details](https://freewebptojpg.com/mime/image/jpx) - JPEG 2000
 - [`jxl`](https://en.wikipedia.org/wiki/JPEG_XL) — [image details](https://freewebptojpg.com/mime/image/jxl) - JPEG XL image format
 - [`jxr`](https://en.wikipedia.org/wiki/JPEG_XR) — [image details](https://freewebptojpg.com/mime/image/jxr)
+- [`key`](<https://en.wikipedia.org/wiki/Keynote_(presentation_software)>) - Apple Keynote presentation
 - [`ktx`](https://www.khronos.org/opengles/sdk/tools/KTX/file_format_spec/) — [image details](https://freewebptojpg.com/mime/image/ktx)
 - [`lnk`](https://en.wikipedia.org/wiki/Shortcut_%28computing%29#Microsoft_Windows) - Microsoft Windows file shortcut
 - [`lz`](https://en.wikipedia.org/wiki/Lzip)
@@ -231,6 +237,7 @@ The parameter `matching:` is optional.
 - [`mxf`](https://en.wikipedia.org/wiki/Material_Exchange_Format)
 - [`nef`](https://www.nikonusa.com/en/learn-and-explore/a/products-and-innovation/nikon-electronic-format-nef.html) — [image details](https://freewebptojpg.com/mime/image/nikon-nef) - Nikon Electronic Format image file
 - [`nes`](https://fileinfo.com/extension/nes)
+- [`numbers`](<https://en.wikipedia.org/wiki/Numbers_(spreadsheet)>) - Apple Numbers spreadsheet
 - [`odg`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument graphics
 - [`odp`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument for presentations
 - [`ods`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument for spreadsheets
@@ -247,6 +254,7 @@ The parameter `matching:` is optional.
 - [`otp`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument presentation template
 - [`ots`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument spreadsheet template
 - [`ott`](https://en.wikipedia.org/wiki/OpenDocument) - OpenDocument text template
+- [`pages`](<https://en.wikipedia.org/wiki/Pages_(word_processor)>) - Apple Pages document
 - [`parquet`](https://parquet.apache.org)
 - [`pcap`](https://wiki.wireshark.org/Development/LibpcapFileFormat) - Libpcap File Format
 - [`pdf`](https://en.wikipedia.org/wiki/Portable_Document_Format)

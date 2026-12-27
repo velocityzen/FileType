@@ -14,7 +14,7 @@ Each benchmark records time, instructions, system calls, allocations, and the re
 | `detect in file by size` | `FileType.read(from:)` with a ZIP and a PDF of 64 KB and of 64 MB |
 | `read the start (baseline)` | the minimum: it opens a file, reads its first 64 bytes and closes it |
 
-The fixtures are a JPEG, a PNG, a DOCX, a PDF, an XML, an MP3 and a file of an unknown type. Each one takes a different way through the rules. [Sample.swift](Benchmarks/DetectionBenchmarks/Sample.swift) says which way.
+The fixtures are a JPEG, a PNG, a DOCX, a PDF, an XML, an MP3 and a file of an unknown type. Each one takes a different way through the definitions. [Sample.swift](Benchmarks/DetectionBenchmarks/Sample.swift) says which way.
 
 The files by size show whether a detection reads only what it needs. If it does, a ZIP of 64 MB takes about as long and as much memory as a ZIP of 64 KB. A PDF is searched to its end, so only its memory can stay the same.
 

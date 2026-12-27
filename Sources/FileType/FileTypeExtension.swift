@@ -23,8 +23,10 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case bpg
     case bz2
     case cab
+    case caf
     case cfb
     case chm
+    case `class`
     case cpio
     case cr2
     case cr3
@@ -33,6 +35,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case dat
     case dcm
     case deb
+    case dff
     case dmg
     case dng
     case docm
@@ -64,6 +67,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case ico
     case ics
     case ism
+    case iso
     case indd
     case it
     case j2c
@@ -76,6 +80,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case jpx
     case jxl
     case jxr
+    case key
     case ktx
     case lnk
     case lz
@@ -104,6 +109,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case mxf
     case nef
     case nes
+    case numbers
     case odg
     case odp
     case ods
@@ -120,6 +126,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case otp
     case ots
     case ott
+    case pages
     case parquet
     case pcap
     case pdf

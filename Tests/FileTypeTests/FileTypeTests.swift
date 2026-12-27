@@ -120,6 +120,8 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-hp3.jls", expectedType: .jls),
     DetectionCase(fixtureName: "fixture-ascii.cpio", expectedType: .cpio),
     DetectionCase(fixtureName: "fixture-bin.cpio", expectedType: .cpio),
+    DetectionCase(fixtureName: "fixture-newc.cpio", expectedType: .cpio),
+    DetectionCase(fixtureName: "fixture-crc.cpio", expectedType: .cpio),
     DetectionCase(fixtureName: "fixture-vsdx.vsdx", expectedType: .vsdx),
     DetectionCase(fixtureName: "fixture-vstx.vsdx", expectedType: .vsdx),
     DetectionCase(fixtureName: "fixture-vtt-linebreak.vtt", expectedType: .vtt),
@@ -141,7 +143,15 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-fat-binary.macho", expectedType: .macho),
     DetectionCase(fixtureName: "fixture2.asar", expectedType: .asar),
     DetectionCase(fixtureName: "fixture2.zip", expectedType: .zip),
+    DetectionCase(fixtureName: "fixture-complete.key", expectedType: .key),
+    DetectionCase(fixtureName: "fixture-complete.numbers", expectedType: .numbers),
+    DetectionCase(fixtureName: "fixture-complete.pages", expectedType: .pages),
+    DetectionCase(fixtureName: "fixture-table.pages", expectedType: .pages),
 ]
+
+/// These samples have the start of an archive, but not the list of its entries. So the only thing
+/// that they show is that they are ZIP archives.
+private let samplesOfCutArchives = ["fixture.key", "fixture.numbers", "fixture.pages"]
 
 private let baselineDetectionCases: [DetectionCase] = FileTypeExtension.allCases.compactMap {
     fileTypeExtension in
@@ -150,7 +160,7 @@ private let baselineDetectionCases: [DetectionCase] = FileTypeExtension.allCases
     }
 
     let fixtureName = "fixture.\(fileType.ext)"
-    guard Fixtures.exists(named: fixtureName) else {
+    guard Fixtures.exists(named: fixtureName), !samplesOfCutArchives.contains(fixtureName) else {
         return nil
     }
 
@@ -169,6 +179,14 @@ struct FileTypeTests {
     func detectsSpecialFixture(_ detectionCase: DetectionCase) throws {
         let data = try Fixtures.data(named: detectionCase.fixtureName)
         #expect(FileType.detect(in: data)?.type == detectionCase.expectedType)
+    }
+
+    @Test(
+        "a document without the list of its entries is an archive",
+        arguments: samplesOfCutArchives
+    )
+    func detectsCutArchive(name: String) throws {
+        #expect(try FileType.detect(in: Fixtures.data(named: name))?.type == .zip)
     }
 
     @Test("covers every public file type")
@@ -415,11 +433,85 @@ struct FileTypeTests {
         #expect(FileType.detect(in: data)?.type == .asf)
     }
 
+    @Test("an MPEG audio header has a version, a layer and rates that exist")
+    func detectsMPEGAudioHeaders() {
+        for second in UInt8(0xE0)...0xFF {
+            for third in UInt8.min...UInt8.max {
+                let (version, layer) = (second >> 3 & 0b11, second >> 1 & 0b11)
+                let (bitRate, sampleRate) = (third >> 4, third >> 2 & 0b11)
+                // 0xFF 0xFE is also the start of a text in UTF-16
+                let isAudio =
+                    version != 0b01 && bitRate != 0b1111 && sampleRate != 0b11 && second != 0xFE
+                let expected: FileTypeExtension? =
+                    switch layer {
+                        case 0b00: second & 0x10 != 0 ? .aac : nil
+                        case 0b01: isAudio ? .mp3 : nil
+                        case 0b10: isAudio ? .mp2 : nil
+                        default: isAudio ? .mp1 : nil
+                    }
+                let data = Data([0xFF, second, third]) + Data(count: 15)
+                #expect(FileType.detect(in: data)?.type == expected, "\(second) \(third)")
+            }
+        }
+    }
+
+    @Test("a text in UTF-16 is not audio")
+    func returnsNilForUTF16Text() throws {
+        let text = try #require("A text for a person, not music".data(using: .utf16LittleEndian))
+        #expect(FileType.detect(in: Data([0xFF, 0xFE]) + text) == nil)
+    }
+
+    @Test(
+        "the number after the first four bytes separates programs from Java classes",
+        arguments: [(1, .macho), (30, .macho), (31, nil), (44, nil), (45, .class), (70, .class)]
+            as [(UInt8, FileTypeExtension?)]
+    )
+    func detectsJavaClasses(number: UInt8, expected: FileTypeExtension?) {
+        let data = Data([0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, number])
+        #expect(FileType.detect(in: data)?.type == expected)
+    }
+
+    @Test(
+        "a file that only starts like a type does not have it",
+        arguments: [
+            ("caff\0\u{1}\0\0desc", .caf),
+            ("caff\0\u{2}\0\0desc", nil),
+            ("caff\0\u{1}\0\0data", nil),
+            ("FRM8\0\0\0\0\0\0\0\0DSD ", .dff),
+            ("FRM8\0\0\0\0\0\0\0\0DST ", nil),
+            ("FORM\0\0\0\0AIFF", .aif),
+            ("FORM\0\0\0\0AIFC", .aif),
+            ("FORM\0\0\0\0AIFX", nil),
+            ("070701", .cpio),
+            ("070702", .cpio),
+            ("070703", nil),
+        ] as [(String, FileTypeExtension?)]
+    )
+    func detectsOnlyCompleteSignatures(start: String, expected: FileTypeExtension?) {
+        #expect(FileType.detect(in: Data(start.utf8))?.type == expected)
+    }
+
+    @Test("only the bytes at 32 KB identify the image of a disc")
+    func detectsDiscImages() {
+        let image = Data(count: 32_769) + Data("CD001".utf8)
+        #expect(FileType.detect(in: image)?.type == .iso)
+        #expect(FileType.detect(in: image.dropLast()) == nil)
+        #expect(FileType.detect(in: Data([0]) + image) == nil)
+        #expect(FileType.dataRequirement(for: .iso) == .prefix(image.count))
+        // The other types do not need these bytes
+        #expect(FileType.minimumPrefixBytes(for: .image) < 4_096)
+        #expect(FileTypeDefinition.longestSignature < 4_096)
+    }
+
     @Test("returns nil for malformed named fixtures")
     func returnsNilForMalformedNamedFixtures() throws {
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-corrupt.png")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-json.webp")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture.unicorn")).get() == nil)
+        // These start like an AIFF file
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture-iff-ilbm.aif")).get() == nil)
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture-iff-8svx.aif")).get() == nil)
+        #expect(try FileType.read(from: Fixtures.url(named: "fixture-form-text.aif")).get() == nil)
         #expect(
             try FileType.read(from: Fixtures.url(named: "fixture-bad-offset.mp3")).get() == nil
         )
