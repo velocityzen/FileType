@@ -159,6 +159,38 @@ struct CheckTests {
         #expect(FileType.detect(in: header + audio)?.type == .mp3)
     }
 
+    @Test(
+        "an audio file can have several ID3 headers and footers",
+        arguments: [["ID3", "ID3"], ["ID3", "3DI"], ["ID3", "3DI", "ID3", "3DI"]]
+    )
+    func severalID3Headers(parts: [String]) {
+        let tags = parts.reduce(Data()) { tags, name in
+            // A footer has the same form as a header, but no content follows it
+            tags + Data(name.utf8) + [4, 0, 0x10, 0, 0, 0, 20]
+                + Data(count: name == "ID3" ? 20 : 0)
+        }
+        let mp3 = Data([0xFF, 0xFB, 0x90, 0x64]) + Data(count: 100)
+        #expect(FileType.detect(in: tags + mp3)?.type == .mp3)
+        #expect(FileType.detect(in: tags + Data("fLaC".utf8))?.type == .flac)
+        #expect(FileType.detect(in: tags) == nil)
+    }
+
+    @Test("many ID3 headers do not make a detection read the whole file")
+    func manyID3Headers() {
+        let header = Data("ID3".utf8) + [4, 0, 0, 0, 0, 0, 0]
+        let bytes = Array(repeatElement(header, count: 100_000).joined())
+        var readBytes = 0
+        let reader = ByteReader(size: bytes.count) { span, offset in
+            readBytes += span.freeCapacity
+            for index in offset..<offset + span.freeCapacity {
+                span.append(bytes[index])
+            }
+            return .success(())
+        }
+        #expect(FileType.type(of: reader, matching: nil) == .success(nil))
+        #expect(readBytes < 40_000)
+    }
+
     @Test("a damaged file cannot make a check read more than the limit")
     func circles() {
         // A PNG with one million empty chunks

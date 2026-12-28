@@ -65,15 +65,15 @@
             }
         }
 
-        /// An ID3 header of any size before a file does not change its type. The header alone says
-        /// nothing about the type.
+        /// ID3 headers of any size before a file do not change its type, with or without a footer.
+        /// The headers alone say nothing about the type.
         /// Safety. Metamorphic: the file without the header.
         @Test(.hegel(testCases: 2_000))
         func anID3HeaderKeepsTheType() throws {
             try property(reaching: ["audio", "other", "unknown"]) { tc in
                 let bytes = try SampleBytes.draw(tc)
-                // Only the first header is skipped
-                try tc.assume(!bytes.starts(with: Data("ID3".utf8)))
+                let count = try tc.draw(.int(in: 1...3), named: "headers")
+                let hasFooter = try tc.draw(.bool(), named: "footer")
                 let size = try tc.draw(
                     .oneOf(.element(of: [0, 1, 127, 128, 16_383, 16_384]), .int(in: 0...40_000)),
                     named: "size"
@@ -90,9 +90,11 @@
                 let content = (signature + (0..<size).map { fill[$0 % fill.count] }).prefix(size)
                 let sizeBytes = [21, 14, 7, 0].map { UInt8(size >> $0 & 0x7F) }
                 let header = Data("ID3".utf8) + version + sizeBytes + content
+                let footer = hasFooter ? Data("3DI".utf8) + version + sizeBytes : Data()
+                let headers = Data((0..<count).map { _ in header + footer }.joined())
 
                 let type = FileType.detect(in: bytes)
-                #expect(FileType.detect(in: header + bytes) == type)
+                #expect(FileType.detect(in: headers + bytes) == type)
                 try tc.event(
                     type == nil ? "unknown" : type?.mimeGroup == .audio ? "audio" : "other"
                 )

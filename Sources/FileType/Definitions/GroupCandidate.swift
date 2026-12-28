@@ -66,7 +66,7 @@ extension [GroupCandidate] {
     /// - Returns: The type, or `nil` if the type is not known or not in the groups. The result is a
     ///   failure only if the system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.contentAfterID3Header()
+        file.contentAfterID3Headers()
             .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
     }
 

@@ -146,7 +146,7 @@ extension [FileTypeDefinition] {
     /// - Returns: The type, or `nil` if no definition matches. The result is a failure only if the
     ///   system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.contentAfterID3Header()
+        file.contentAfterID3Headers()
             .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
     }
 
