@@ -24,6 +24,10 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture.tar.gz", expectedType: .gz),
     DetectionCase(fixtureName: "fixture.tar.lz", expectedType: .lz),
     DetectionCase(fixtureName: "fixture.tar.xz", expectedType: .xz),
+    DetectionCase(fixtureName: "fixture-udbz.dmg", expectedType: .dmg),
+    DetectionCase(fixtureName: "fixture-udro.dmg", expectedType: .dmg),
+    DetectionCase(fixtureName: "fixture-ulfo.dmg", expectedType: .dmg),
+    DetectionCase(fixtureName: "fixture-ulmo.dmg", expectedType: .dmg),
     DetectionCase(fixtureName: "fixture-sv7.mpc", expectedType: .mpc),
     DetectionCase(fixtureName: "fixture-sv8.mpc", expectedType: .mpc),
     DetectionCase(fixtureName: "fixture-big-endian.tif", expectedType: .tif),
@@ -280,6 +284,8 @@ struct FileTypeTests {
             (.xml, .prefix(16_384)), (.svg, .prefix(16_384)),
             // Only the full file excludes a document, a raw image and an Illustrator document
             (.zip, .fullFile), (.tif, .fullFile), (.pdf, .fullFile),
+            // The end of the file shows whether it is an Apple disk image
+            (.bz2, .fullFile), (.xz, .fullFile), (.iso, .prefix(32_774)),
             // Any bytes can come before these types, so they are not related to other types
             (.icc, .prefix(40)), (.tar, .prefix(512)),
             // An animation comes after the signature, and MP3 audio can start late

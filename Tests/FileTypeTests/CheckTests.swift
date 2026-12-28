@@ -236,6 +236,35 @@ struct CheckTests {
         #expect(FileType.detect(in: Data(text.utf8)) == nil)
     }
 
+    @Test(
+        "without its trailer, a disk image has the type of its first part",
+        arguments: [
+            ("fixture-udbz.dmg", .bz2), ("fixture-ulmo.dmg", .xz), ("fixture-ulfo.dmg", nil),
+            ("fixture-udro.dmg", nil),
+        ] as [(String, FileTypeExtension?)]
+    )
+    func disksWithoutTrailer(name: String, expected: FileTypeExtension?) throws {
+        let image = try Fixtures.data(named: name)
+        #expect(FileType.detect(in: image.dropLast(512))?.type == expected)
+    }
+
+    @Test(
+        "a disk image can start with the header of each compression level",
+        arguments: [0x01, 0x5E, 0x9C, 0xDA] as [UInt8]
+    )
+    func compressionLevels(level: UInt8) throws {
+        let image = try Fixtures.data(named: "fixture.dmg")
+        let data = Data([0x78, level]) + image.dropFirst(2)
+        #expect(FileType.detect(in: data)?.type == .dmg)
+        #expect(FileType.detect(in: data.dropLast(512)) == nil)
+    }
+
+    @Test("a text about disk images is not one")
+    func trailerNameInText() {
+        let text = String(repeating: "a", count: 600) + "koly"
+        #expect(FileType.detect(in: Data((text + String(repeating: "a", count: 508)).utf8)) == nil)
+    }
+
     @Test("only a file with the trailer of a disk image is one")
     func diskImages() throws {
         let image = try Fixtures.data(named: "fixture.dmg")

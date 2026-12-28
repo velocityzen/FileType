@@ -1,6 +1,8 @@
 extension FileTypeDefinition {
     /// Tar archives.
     static let tar = FileType(type: .tar, ext: "tar", mime: "application/x-tar")
+    /// Apple disk images.
+    static let dmg = FileType(type: .dmg, ext: "dmg", mime: "application/x-apple-diskimage")
 
     /// Tar archives with a signature.
     ///
@@ -13,6 +15,21 @@ extension FileTypeDefinition {
     /// Archives, compressed files, disk images and packages.
     @ArrayBuilder<FileTypeDefinition> static var archives: [FileTypeDefinition] {
         FileTypeDefinition(.gz, ext: "gz", mime: "application/gzip") { [0x1F, 0x8B, 0x08] }
+        // A disk image starts with its first compressed part. So it can start like a file that is
+        // compressed with bzip2 or XZ, and this definition comes before them.
+        FileTypeDefinition(dmg, check: .diskImageTrailer) {
+            AnyOf {
+                // The headers of zlib, one for each group of compression levels
+                [0x78, 0x01]
+                [0x78, 0x5E]
+                [0x78, 0x9C]
+                [0x78, 0xDA]
+                "BZh"
+                [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00]
+                // LZFSE, the format of Apple
+                "bvx"
+            }
+        }
         FileTypeDefinition(.bz2, ext: "bz2", mime: "application/x-bzip2") {
             "BZh"
             Byte(0x31...0x39, at: 3)
@@ -75,14 +92,6 @@ extension FileTypeDefinition {
         FileTypeDefinition(.crx, ext: "crx", mime: "application/x-google-chrome-extension") {
             "Cr24"
         }
-        FileTypeDefinition(
-            .dmg,
-            ext: "dmg",
-            mime: "application/x-apple-diskimage",
-            check: .diskImageTrailer
-        ) {
-            [0x78, 0x01]
-        }
         FileTypeDefinition(.lz, ext: "lz", mime: "application/x-lzip") { "LZIP" }
         FileTypeDefinition(.lz4, ext: "lz4", mime: "application/x-lz4") {
             [0x04, 0x22, 0x4D, 0x18]
@@ -92,17 +101,20 @@ extension FileTypeDefinition {
         }
     }
 
-    /// Images of optical discs. The bytes that identify them are at an offset of 32 KB.
-    @ArrayBuilder<FileTypeDefinition> static var discImages: [FileTypeDefinition] {
+    /// Images of optical discs, and Apple disk images without compression.
+    ///
+    /// The start of such a file is the start of the disc or disk, which can contain anything. So
+    /// these signatures match every file that is not too short, and only the checks decide. With
+    /// the bytes at 32 KB as a signature, every detection reads that far.
+    @ArrayBuilder<FileTypeDefinition> static var imagesWithAnyStart: [FileTypeDefinition] {
         FileTypeDefinition(
             .iso,
             ext: "iso",
             mime: "application/x-iso9660-image",
             check: .discImageDescriptor
         ) {
-            // The start of the file can contain anything, so this signature matches every file that
-            // is not empty. A signature for the bytes at 32 KB makes every detection read that far.
             Size(1 ... .max)
         }
+        FileTypeDefinition(dmg, check: .diskImageTrailer) { Size(512 ... .max) }
     }
 }

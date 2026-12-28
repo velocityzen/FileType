@@ -13,8 +13,8 @@ extension FileTypeDefinition {
     ///   bytes of a size can look like a short signature.
     /// - ``weakSignatures`` and ``mpegAudio`` come late, because files of other types can match
     ///   them by accident.
-    /// - ``discImages`` comes last. It needs one more read far from the start of the file, so only
-    ///   files that nothing else matches have this cost.
+    /// - ``imagesWithAnyStart`` comes last. Each of its definitions needs one more read far from the
+    ///   start of the file, so only files that nothing else matches have this cost.
     @ArrayBuilder<FileTypeDefinition> private static var ordered: [FileTypeDefinition] {
         tarArchives
         images
@@ -31,7 +31,7 @@ extension FileTypeDefinition {
         fonts
         weakSignatures
         mpegAudio
-        discImages
+        imagesWithAnyStart
     }
 
     /// The number of bytes at the start of a file that are enough for every signature.

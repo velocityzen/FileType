@@ -80,8 +80,9 @@ The library reads only the parts of a file that identify its type. Because of th
 | ZIP archives, and types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | The start, the list of entries at the end, and a small part of at most three entries |
 | PDF | The file from its start, in parts of 64 KB to 1 MB, until the library finds the text that identifies an Adobe Illustrator document |
 | PNG, TIFF, ASF, Matroska and asar | The start, and the headers that the start points to |
-| Apple disk images | The start, and the last 512 bytes |
-| ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
+| Apple disk images, and files compressed with bzip2 or XZ | The start, and the last 512 bytes |
+| ISO disc images | The first 4 KB, and 6 bytes at an offset of 32 KB |
+| Files that the library does not know | The first 4 KB, 6 bytes at an offset of 32 KB, and the last 512 bytes |
 
 If the list of entries in a ZIP archive is larger than about 16 MB, the type is `zip`.
 
