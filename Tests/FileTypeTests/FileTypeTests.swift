@@ -495,6 +495,42 @@ struct FileTypeTests {
             #expect(FileType.detect(utType: .mpeg4Movie)?.type == .mp4)
         }
 
+        @Test(
+            "finds the type of system types with several names",
+            arguments: [
+                (.mpeg4Audio, .m4a), (.mpeg2TransportStream, .mts),
+                (.appleProtectedMPEG4Audio, .m4p),
+            ] as [(UTType, FileTypeExtension)]
+        )
+        func detectsSystemTypes(utType: UTType, type: FileTypeExtension) {
+            #expect(FileType.detect(utType: utType)?.type == type)
+        }
+
+        @Test(
+            "finds the type by each name of a system type",
+            arguments: [
+                (["application/lzh", "application/x-lzh-compressed"], ["lha", "lzh"], .lzh),
+                (["application/vnd.sqlite3", "application/x-sqlite3"], ["db", "sqlite"], .sql),
+                (["audio/mp4"], ["m4b"], .m4b),
+                (["application/x-unknown"], ["unknown", "png"], .png),
+                (["application/x-unknown"], ["unknown"], nil),
+                ([], [], nil),
+            ] as [([String], [String], FileTypeExtension?)]
+        )
+        func detectsByAllNames(mimeTypes: [String], extensions: [String], type: FileTypeExtension?)
+        {
+            #expect(FileType.type(withMIMETypes: mimeTypes, extensions: extensions)?.type == type)
+        }
+
+        @Test(
+            "finds the type of system types that only some apps define",
+            arguments: [("public.archive.lha", .lzh), ("org.sqlite.sqlite3", .sql)]
+                as [(String, FileTypeExtension)]
+        )
+        func detectsTypesOfApps(identifier: String, type: FileTypeExtension) {
+            #expect(UTType(identifier) == nil || FileType.detect(uti: identifier)?.type == type)
+        }
+
         @Test("returns nil for unknown UTI")
         func returnsNilForUnknownUTI() {
             #expect(FileType.detect(uti: "com.example.nonexistent-format-12345") == nil)
