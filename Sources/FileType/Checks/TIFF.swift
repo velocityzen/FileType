@@ -35,6 +35,14 @@ private enum TIFFTag: UInt16 {
     case dngVersion = 50_706
 }
 
+/// The values of the tag PhotometricInterpretation for an image that is not developed.
+private enum RawPixels {
+    /// The data of the sensor, with one color for each pixel.
+    static let sensorData: UInt16 = 32_803
+    /// The data of the sensor, with all colors for each pixel. Cameras without colors also use it.
+    static let linear: UInt16 = 34_892
+}
+
 /// The value of a tag.
 private struct TIFFValue {
     /// The number of integers or characters in the value.
@@ -64,7 +72,26 @@ private struct TIFFFile {
             if tags[.printImageMatching] != nil, order == .littleEndian {
                 return .success(.arw)
             }
-            return nikonType(of: tags)
+            return [pentaxType(of:), nikonType(of:)].firstValue { $0(tags) }
+        }
+    }
+
+    /// Returns the type of a raw image from a Pentax camera, or `nil` if the image is not one.
+    ///
+    /// The first directory describes the data of the sensor. In the raw formats of other companies,
+    /// it describes a preview. A TIFF image that a program makes from the raw image keeps the name
+    /// of the company, but it has other pixels.
+    private func pentaxType(
+        of tags: [TIFFTag: TIFFValue]
+    ) -> Result<FileTypeExtension?, ByteReaderError> {
+        guard let make = tags[.make], let pixels = tags[.photometricInterpretation]?.short,
+            pixels == RawPixels.sensorData || pixels == RawPixels.linear
+        else {
+            return .success(nil)
+        }
+        // Ricoh bought Pentax, and Samsung sold some Pentax cameras under its own name
+        return ["PENTAX", "RICOH", "SAMSUNG TECHWIN"].firstValue { name in
+            hasText(name, in: make).map { $0 ? .pef : nil }
         }
     }
 
@@ -75,7 +102,6 @@ private struct TIFFFile {
     private func nikonType(
         of tags: [TIFFTag: TIFFValue]
     ) -> Result<FileTypeExtension?, ByteReaderError> {
-        let sensorData: UInt16 = 32_803
         let jpeg: UInt16 = 6
         // The first image in a NEF is not compressed. It is a JPEG in the similar format NRW, which
         // this library does not know.
@@ -91,7 +117,8 @@ private struct TIFFFile {
             return offsets(in: subdirectories).flatMap { offsets in
                 stride(from: 0, to: offsets.size, by: offsetSize).firstValue { place in
                     directory(at: offset(in: offsets, at: place)).map { tags in
-                        tags[.photometricInterpretation]?.short == sensorData ? .nef : nil
+                        tags[.photometricInterpretation]?.short == RawPixels.sensorData
+                            ? .nef : nil
                     }
                 }
             }

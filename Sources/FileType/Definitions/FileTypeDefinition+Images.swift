@@ -97,6 +97,7 @@ extension FileTypeDefinition {
             dng
             arw
             nef
+            FileType(type: .pef, ext: "pef", mime: "image/x-pentax-pef")
         }
         FileTypeDefinition(arw) {
             .tiff

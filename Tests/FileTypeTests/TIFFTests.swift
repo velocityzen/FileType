@@ -11,6 +11,8 @@ struct TIFFTests {
 
     /// The value of the tag PhotometricInterpretation for the data of the sensor.
     private static let sensorData: UInt32 = 32_803
+    /// The value for the data of a sensor without colors.
+    private static let linearRaw: UInt32 = 34_892
     private static let rgb: UInt32 = 2
 
     private static let nikon = TIFFSample.Tag.text(271, "NIKON CORPORATION")
@@ -53,6 +55,35 @@ struct TIFFTests {
         #expect(type(tags, order, images: [Self.rgb]) == .tif)
         // An NRW image, which has a JPEG in its first directory
         #expect(type([Self.jpeg, Self.nikon], order, images: [Self.sensorData]) == .tif)
+    }
+
+    @Test(
+        "an image from a Pentax camera has the data of the sensor in its first directory",
+        arguments: [
+            "PENTAX", "PENTAX Corporation ", "RICOH IMAGING COMPANY, LTD.  ", "SAMSUNG TECHWIN",
+        ],
+        bothOrders
+    )
+    func pef(make: String, order: ByteOrder) {
+        let name = TIFFSample.Tag.text(271, make)
+        for pixels in [Self.sensorData, Self.linearRaw] {
+            #expect(type([.short(262, pixels), name], order) == .pef)
+            // The image can also have the parts of a photo with pixel shift
+            #expect(type([.short(262, pixels), name], order, images: [pixels, pixels]) == .pef)
+            #expect(type([.short(262, pixels), name, Self.dngVersion], order) == .dng)
+        }
+        // A program made this image from the raw image
+        #expect(type([.short(262, Self.rgb), name], order) == .tif)
+        #expect(type([name], order) == .tif)
+    }
+
+    @Test(
+        "the data of the sensor in the first directory does not show the company",
+        arguments: ["PENT", "NIKON CORPORATION", "SAMSUNG", "Canon", ""]
+    )
+    func otherCompaniesWithSensorData(make: String) {
+        #expect(type([.short(262, Self.sensorData), .text(271, make)], .bigEndian) == .tif)
+        #expect(type([.short(262, Self.sensorData)], .bigEndian) == .tif)
     }
 
     @Test(

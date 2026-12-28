@@ -298,6 +298,7 @@ The parameter `matching:` is optional.
 - [`parquet`](https://parquet.apache.org) - Apache Parquet data file
 - [`pcap`](https://wiki.wireshark.org/Development/LibpcapFileFormat) - Capture of network packets from libpcap
 - [`pdf`](https://en.wikipedia.org/wiki/Portable_Document_Format) - Portable Document Format (PDF) document
+- [`pef`](https://fileinfo.com/extension/pef) - Raw image from a Pentax camera
 - [`pgp`](https://en.wikipedia.org/wiki/Pretty_Good_Privacy) - Message encrypted with Pretty Good Privacy (PGP)
 - [`png`](https://en.wikipedia.org/wiki/Portable_Network_Graphics) - Portable Network Graphics (PNG) image ([image details](https://freewebptojpg.com/mime/image/png))
 - [`potm`](https://en.wikipedia.org/wiki/Office_Open_XML) - Microsoft PowerPoint template with macros

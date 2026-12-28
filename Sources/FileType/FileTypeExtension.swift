@@ -292,6 +292,8 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case pcap
     /// A Portable Document Format (PDF) document.
     case pdf
+    /// A raw image from a Pentax camera.
+    case pef
     /// A message encrypted with Pretty Good Privacy (PGP).
     case pgp
     /// A Portable Network Graphics (PNG) image.
