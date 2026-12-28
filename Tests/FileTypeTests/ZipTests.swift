@@ -223,6 +223,23 @@ struct ZipTests {
         #expect(FileType.detect(in: archive.bytes)?.type == .threemf)
     }
 
+    @Test(
+        "the type of the main part can have single or double quotes",
+        arguments: [
+            ("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main", .docx),
+            ("application/vnd.ms-package.3dmanufacturing-3dmodel", .threemf),
+        ] as [(String, FileTypeExtension)]
+    )
+    func quotes(mainPart: String, expected: FileTypeExtension) {
+        for (quote, otherQuote) in [("\"", "\""), ("'", "'"), ("'", "\""), ("\"", "'")] {
+            // The other part also has quotes, and its type does not count
+            let other = "<Override ContentType=\(otherQuote)application/x.a+xml\(otherQuote)/>"
+            let types = "\(other)<Override ContentType=\(quote)\(mainPart)+xml\(quote)/>\(other)"
+            let archive = ZipArchive([.init("[Content_Types].xml", types)])
+            #expect(FileType.detect(in: archive.bytes)?.type == expected, "\(quote)")
+        }
+    }
+
     @Test("the MIME type inside a document gives its type")
     func documentTypes() {
         for document in FileTypeDefinition.zipDocuments {

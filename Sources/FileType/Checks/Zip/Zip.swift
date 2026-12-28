@@ -121,10 +121,16 @@ private func isAndroidProgram(_ name: String) -> Bool {
 /// In an Office file, the type of the main part ends with `.main+xml`. The text before this ending
 /// is the MIME type of the whole file, so the function returns only that text.
 ///
+/// XML permits single and double quotes around the type.
+///
 /// - Parameter xml: The content of the entry `[Content_Types].xml`.
 /// - Returns: The MIME type in lowercase, or `nil` if there is no such part.
 private func mainPartMIMEType(inContentTypes xml: String) -> Substring? {
-    let xml = xml.lowercased()
+    let lowercased = xml.lowercased()
+    // Most files have only double quotes, and then they do not need a copy
+    let xml =
+        lowercased.utf8.contains(UInt8(ascii: "'"))
+        ? lowercased.replacing("'", with: "\"") : lowercased
     if let end = xml.range(of: ".main+xml\"")?.lowerBound {
         let start = xml[..<end].lastIndex(of: "\"").map(xml.index(after:)) ?? xml.startIndex
         return xml[start..<end]
