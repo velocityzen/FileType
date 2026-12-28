@@ -31,6 +31,12 @@ extension LateFile {
             bytes: tiff(tag: 50_706)
         ),
         LateFile(
+            testDescription: "big-endian DNG with its directory at the end",
+            type: .dng,
+            bytes: Data([0x4D, 0x4D, 0, 0x2A, 0, 0, 0x07, 0xD8]) + padding(2_000)
+                + [0, 1, 0xC6, 0x12] + padding(10)
+        ),
+        LateFile(
             testDescription: "ARW with its directory at the end",
             type: .arw,
             bytes: tiff(tag: 50_341)

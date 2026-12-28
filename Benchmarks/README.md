@@ -11,6 +11,7 @@ Each benchmark records time, instructions, system calls, allocations, and the re
 | `detect in data` | `FileType.detect(in:)` with a fixture in memory |
 | `detect in file` | `FileType.read(from:)` with the same fixture |
 | `detect an image in data` | `FileType.detect(in:matching: .image)` with a JPEG and with a file of an unknown type |
+| `detect media in data` | `FileType.detect(in:matching:)` for images, audio and video, with a JPEG, a PDF and a file of an unknown type |
 | `detect in file by size` | `FileType.read(from:)` with a ZIP and a PDF of 64 KB and of 64 MB |
 | `read the start (baseline)` | The lowest possible cost: open a file, read its first 64 bytes and close it |
 

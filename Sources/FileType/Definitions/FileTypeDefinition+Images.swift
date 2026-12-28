@@ -1,8 +1,9 @@
 extension FileTypeDefinition {
     // These types have two definitions. One matches the usual start of the file, and the other one
-    // looks for a tag in the TIFF directory.
+    // looks for a tag in the TIFF directories.
     private static let arw = FileType(type: .arw, ext: "arw", mime: "image/x-sony-arw")
     private static let dng = FileType(type: .dng, ext: "dng", mime: "image/x-adobe-dng")
+    private static let nef = FileType(type: .nef, ext: "nef", mime: "image/x-nikon-nef")
 
     /// Images.
     ///
@@ -52,7 +53,16 @@ extension FileTypeDefinition {
         FileTypeDefinition(.jpx, ext: "jpx", mime: "image/jpx") { .jpeg2000("jpx ") }
         FileTypeDefinition(.jpm, ext: "jpm", mime: "image/jpm") { .jpeg2000("jpm ") }
         FileTypeDefinition(.orf, ext: "orf", mime: "image/x-olympus-orf") {
-            [0x49, 0x49, 0x52, 0x4F, 0x08, 0x00, 0x00, 0x00, 0x18]
+            // The letters are different for each camera. The offset of the first directory comes
+            // after them, and it is always 8. A text cannot have its zeros.
+            AnyOf {
+                // "IIRO"
+                [0x49, 0x49, 0x52, 0x4F, 0x08, 0x00, 0x00, 0x00]
+                // "IIRS"
+                [0x49, 0x49, 0x52, 0x53, 0x08, 0x00, 0x00, 0x00]
+                // "MMOR", with big-endian numbers
+                [0x4D, 0x4D, 0x4F, 0x52, 0x00, 0x00, 0x00, 0x08]
+            }
         }
         FileTypeDefinition(.raf, ext: "raf", mime: "image/x-fujifilm-raf") { "FUJIFILMCCD-RAW" }
         FileTypeDefinition(.rw2, ext: "rw2", mime: "image/x-panasonic-rw2") {
@@ -62,7 +72,7 @@ extension FileTypeDefinition {
             .tiff
             Text("CR", at: 8)
         }
-        FileTypeDefinition(.nef, ext: "nef", mime: "image/x-nikon-nef") {
+        FileTypeDefinition(nef) {
             .tiff
             AnyOf {
                 Binary([0x1C, 0x00, 0xFE, 0x00], at: 8)
@@ -76,12 +86,13 @@ extension FileTypeDefinition {
                 Binary([0x08, 0x00, 0x00, 0x00, 0x27, 0x00, 0xFE, 0x00], at: 4)
             }
         }
-        // A tag in the TIFF directory shows which raw format the file has
+        // A tag in the TIFF directories shows which raw format the file has
         FileTypeDefinition(reads: .fullFile, check: tiffType(of:)) {
-            .tiff
+            .tiffInAnyOrder
         } types: {
             dng
             arw
+            nef
         }
         FileTypeDefinition(arw) {
             .tiff
@@ -97,18 +108,15 @@ extension FileTypeDefinition {
                 at: 9
             )
         }
-        FileTypeDefinition(.tif, ext: "tif", mime: "image/tiff") {
-            AnyOf {
-                .tiff
-                [0x4D, 0x4D, 0x00, 0x2A]
-            }
-        }
+        FileTypeDefinition(.tif, ext: "tif", mime: "image/tiff") { .tiffInAnyOrder }
     }
 }
 
 extension Signature {
     /// A TIFF file with little-endian numbers.
     fileprivate static let tiff: Signature = [0x49, 0x49, 0x2A, 0x00]
+    /// A TIFF file with little-endian or big-endian numbers.
+    fileprivate static let tiffInAnyOrder: Signature = .any([.tiff, [0x4D, 0x4D, 0x00, 0x2A]])
 
     /// A JPEG 2000 file with the given brand, which is a code of four characters.
     static func jpeg2000(_ brand: String) -> Signature {

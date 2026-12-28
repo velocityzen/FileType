@@ -36,11 +36,15 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture2.nef", expectedType: .nef),
     DetectionCase(fixtureName: "fixture3.nef", expectedType: .nef),
     DetectionCase(fixtureName: "fixture4.nef", expectedType: .nef),
+    DetectionCase(fixtureName: "fixture-nikon-d200.nef", expectedType: .nef),
     DetectionCase(fixtureName: "fixture2.dng", expectedType: .dng),
+    DetectionCase(fixtureName: "fixture-pentax-k20d.dng", expectedType: .dng),
     DetectionCase(fixtureName: "fixture2.arw", expectedType: .arw),
     DetectionCase(fixtureName: "fixture3.arw", expectedType: .arw),
     DetectionCase(fixtureName: "fixture4.arw", expectedType: .arw),
     DetectionCase(fixtureName: "fixture5.arw", expectedType: .arw),
+    DetectionCase(fixtureName: "fixture-olympus-e-pm1.orf", expectedType: .orf),
+    DetectionCase(fixtureName: "fixture-olympus-e-10.orf", expectedType: .orf),
     DetectionCase(fixtureName: "fixture-unknown-ogg.ogx", expectedType: .ogx),
     DetectionCase(fixtureName: "fixture-otto.woff", expectedType: .woff),
     DetectionCase(fixtureName: "fixture-otto.woff2", expectedType: .woff2),
@@ -271,8 +275,8 @@ struct FileTypeTests {
     @Test(
         "states a prefix that shows also the more exact types",
         arguments: [
-            // HEIC, JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
-            (.mp4, .prefix(12)), (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
+            // AVIF, JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
+            (.mp4, .prefix(16)), (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
             // A streaming manifest is an XML file
             (.xml, .prefix(16_384)),
             // Only the full file excludes a document, a raw image and an Illustrator document
@@ -364,7 +368,10 @@ struct FileTypeTests {
     func groupsDoNotChangeTheType(name: String) throws {
         let data = try Fixtures.data(named: name)
         let type = FileType.detect(in: data)
-        for groups in FileTypeMIMEGroup.allCases.map({ [$0] }) + [[.audio, .video], []] {
+        let severalGroups: [[FileTypeMIMEGroup]] = [
+            [.audio, .video], [.image, .audio, .video], FileTypeMIMEGroup.allCases, [],
+        ]
+        for groups in FileTypeMIMEGroup.allCases.map({ [$0] }) + severalGroups {
             let expected = type.flatMap { groups.contains($0.mimeGroup) ? $0 : nil }
             #expect(FileType.detect(in: data, matching: groups) == expected, "\(groups)")
         }
@@ -374,13 +381,29 @@ struct FileTypeTests {
         "a file with a brand of another group is no MP4 video",
         arguments: [
             ("heic", .image), ("avif", .image), ("crx ", .image), ("M4A ", .audio),
-            ("isom", .video),
+            ("isom", .video), ("mif3avif", .image), ("mif3heic", .image), ("mif3", .image),
         ] as [(String, FileTypeMIMEGroup)]
     )
     func groupOfABrand(brand: String, group: FileTypeMIMEGroup) {
         let data = Data([0, 0, 0, 24]) + Data("ftyp\(brand)".utf8) + Data(count: 12)
         #expect(FileType.detect(in: data, matching: group)?.mimeGroup == group)
         #expect((FileType.detect(in: data, matching: .video) != nil) == (group == .video))
+    }
+
+    @Test(
+        "an image with the short header has the format of its content after the brand",
+        arguments: [
+            ("avif", .avif, "image/avif"), ("heic", .heic, "image/heif"),
+            ("\0\0\0\0", .heic, "image/heif"),
+        ] as [(String, FileTypeExtension, String)]
+    )
+    func detectsShortImageHeaders(format: String, type: FileTypeExtension, mime: String) {
+        let data =
+            Data([0, 0, 0, 16]) + Data("ftypmif3\(format)".utf8) + Data([0, 0, 4, 0x17])
+            + Data("mini".utf8)
+        #expect(FileType.detect(in: data)?.type == type)
+        #expect(FileType.detect(in: data)?.mime == mime)
+        #expect(FileType.detect(in: data, matching: .video) == nil)
     }
 
     @Test("states a prefix for a group only if it is enough", arguments: Fixtures.names)
@@ -602,6 +625,11 @@ struct FileTypeTests {
             ("070701", .cpio),
             ("070702", .cpio),
             ("070703", nil),
+            ("IIRO\u{8}\0\0\0\u{17}\0", .orf),
+            ("IIRS\u{8}\0\0\0\u{12}\0", .orf),
+            ("MMOR\0\0\0\u{8}\0\u{14}", .orf),
+            ("MMOR\u{8}\0\0\0\u{14}\0", nil),
+            ("MMORPG is a kind of game", nil),
         ] as [(String, FileTypeExtension?)]
     )
     func detectsOnlyCompleteSignatures(start: String, expected: FileTypeExtension?) {

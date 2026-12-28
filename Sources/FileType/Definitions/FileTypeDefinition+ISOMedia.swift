@@ -4,13 +4,22 @@ extension FileTypeDefinition {
     /// These files start with a brand, which is a code of four characters for the format. The brand
     /// decides the type. The last definition matches any other brand.
     @ArrayBuilder<FileTypeDefinition> static var isoMedia: [FileTypeDefinition] {
-        FileTypeDefinition(.avif, ext: "avif", mime: "image/avif") { .brand("avif", "avis") }
+        FileTypeDefinition(.avif, ext: "avif", mime: "image/avif") {
+            AnyOf {
+                .brand("avif", "avis")
+                // An image with the short header has the format of its content after the brand
+                AllOf {
+                    .brand("mif3")
+                    Text("avif", at: 12)
+                }
+            }
+        }
         FileTypeDefinition(.heic, ext: "heic", mime: "image/heic") { .brand("heic", "heix") }
         FileTypeDefinition(.heic, ext: "heic", mime: "image/heic-sequence") {
             .brand("hevc", "hevx")
         }
         FileTypeDefinition(.heic, ext: "heic", mime: "image/heif-sequence") { .brand("msf1") }
-        FileTypeDefinition(.heic, ext: "heic", mime: "image/heif") { .brand("mif1") }
+        FileTypeDefinition(.heic, ext: "heic", mime: "image/heif") { .brand("mif1", "mif3") }
         FileTypeDefinition(.mov, ext: "mov", mime: "video/quicktime") {
             AnyOf {
                 .brand("qt")

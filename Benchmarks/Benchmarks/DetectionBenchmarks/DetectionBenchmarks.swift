@@ -2,7 +2,7 @@ import Benchmark
 import FileType
 import Foundation
 
-// These benchmarks measure a detection from bytes in memory, from a file, and in one MIME group.
+// These benchmarks measure a detection from bytes in memory, from a file, and in some MIME groups.
 //
 // The large files show whether a detection reads only what it needs. If it does, a large ZIP file
 // takes about the same time and memory as a small one. For a PDF file, only the memory can stay the
@@ -53,6 +53,19 @@ let benchmarks: @Sendable () -> Void = {
             data in
             for _ in benchmark.scaledIterations {
                 blackHole(FileType.detect(in: data, matching: .image))
+            }
+        } setup: {
+            try sample.data()
+        }
+    }
+
+    // The JPEG is in one of the groups, and the PDF is in another group
+    for sample in Sample.all where ["JPEG", "PDF", "unknown"].contains(sample.format) {
+        Benchmark("detect media in data", configuration: .detection(["format": sample.format])) {
+            benchmark,
+            data in
+            for _ in benchmark.scaledIterations {
+                blackHole(FileType.detect(in: data, matching: [.image, .audio, .video]))
             }
         } setup: {
             try sample.data()

@@ -3,47 +3,170 @@ import Foundation
 
 /// The number of tags to read at most. Files from cameras have fewer than 100.
 private let maximumTagCount = 512
+/// The number of directories to read at most inside the first one. Files from cameras have up to 4.
+private let maximumSubdirectoryCount = 8
 /// The size of one tag in a directory, in bytes.
 private let tagSize = 12
+/// The size of an offset in the file, in bytes.
+private let offsetSize = 4
 
-/// Returns the type of a little-endian TIFF file that can be a raw image from a camera.
+/// Returns the type of a TIFF file that can be a raw image from a camera.
 ///
 /// The first directory of the file contains tags, which describe the image. A few of these tags
 /// show which raw format it is. The directory can be anywhere in the file, even after the pixels.
 func tiffType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.integer(UInt32.self, at: 4, order: .littleEndian)
-        // On a 32-bit device, an offset can be larger than `Int.max`
-        .map { directory in Int(clamping: directory) }
-        .flatMap { directory in
-            file.integer(UInt16.self, at: directory, order: .littleEndian).flatMap { count in
-                file.decode(
-                    at: directory + 2,
-                    upTo: min(Int(count), maximumTagCount) * tagSize,
-                    rawImageType(inTags:)
-                )
-            }
-        }
+    // The file starts with "II" if its numbers are little-endian, and with "MM" if not
+    file.integer(UInt8.self, at: 0, order: .bigEndian).flatMap { letter in
+        TIFFFile(bytes: file, order: letter == UInt8(ascii: "M") ? .bigEndian : .littleEndian)
+            .rawImageType()
+    }
 }
 
-/// Returns the raw format of an image, from the first tag in its directory that shows one.
-private func rawImageType(inTags tags: RawSpan) -> FileTypeExtension? {
-    // This is a loop because a closure cannot capture the span
-    for offset in stride(from: 0, to: tags.byteCount, by: tagSize) {
-        let tag = tags.integer(UInt16.self, at: offset, order: .littleEndian)
-        if let type = tag.flatMap(rawImageType(ofTag:)) {
-            return type
+/// The tags that show the format of a raw image.
+private enum TIFFTag: UInt16 {
+    case compression = 259
+    case photometricInterpretation = 262
+    /// The name of the company that made the camera.
+    case make = 271
+    /// The offsets of more directories. Each one describes another form of the image.
+    case subdirectories = 330
+    /// A tag for printers, which Sony cameras write.
+    case printImageMatching = 50_341
+    case dngVersion = 50_706
+}
+
+/// The value of a tag.
+private struct TIFFValue {
+    /// The number of integers or characters in the value.
+    let count: Int
+    /// The offset in the file of the four bytes for the value. If the value is longer, these bytes
+    /// contain its offset.
+    let place: Int
+    /// The first two of these bytes, as an integer.
+    let short: UInt16
+}
+
+/// A TIFF file, with the order of the bytes in its numbers.
+private struct TIFFFile {
+    let bytes: ByteSection
+    let order: ByteOrder
+
+    /// Returns the raw format of the image, or `nil` if the tags do not show one.
+    func rawImageType() -> Result<FileTypeExtension?, ByteReaderError> {
+        directory(at: offset(in: bytes, at: 4)).flatMap { tags in
+            // A DNG can come from a camera of any company, so this tag is more important than the
+            // others
+            if tags[.dngVersion] != nil {
+                return .success(.dng)
+            }
+            // Images from Sony cameras are little-endian. In a big-endian file, this tag comes from
+            // another camera.
+            if tags[.printImageMatching] != nil, order == .littleEndian {
+                return .success(.arw)
+            }
+            return nikonType(of: tags)
         }
     }
-    return nil
-}
 
-/// Returns the raw format that a tag shows, or `nil` if the tag says nothing about the format.
-private func rawImageType(ofTag tag: UInt16) -> FileTypeExtension? {
-    switch tag {
-        // PrintImageMatching, which Sony cameras write
-        case 50_341: .arw
-        // DNGVersion
-        case 50_706: .dng
-        default: nil
+    /// Returns the type of a raw image from a Nikon camera, or `nil` if the image is not one.
+    ///
+    /// A TIFF image from Nikon software also has the name of the company. But only a raw image has a
+    /// directory for the data of the sensor.
+    private func nikonType(
+        of tags: [TIFFTag: TIFFValue]
+    ) -> Result<FileTypeExtension?, ByteReaderError> {
+        let sensorData: UInt16 = 32_803
+        let jpeg: UInt16 = 6
+        // The first image in a NEF is not compressed. It is a JPEG in the similar format NRW, which
+        // this library does not know.
+        guard let make = tags[.make], let subdirectories = tags[.subdirectories],
+            tags[.compression]?.short != jpeg
+        else {
+            return .success(nil)
+        }
+        return hasText("NIKON", in: make).flatMap { isNikon in
+            guard isNikon else {
+                return .success(nil)
+            }
+            return offsets(in: subdirectories).flatMap { offsets in
+                stride(from: 0, to: offsets.size, by: offsetSize).firstValue { place in
+                    directory(at: offset(in: offsets, at: place)).map { tags in
+                        tags[.photometricInterpretation]?.short == sensorData ? .nef : nil
+                    }
+                }
+            }
+        }
+    }
+
+    /// Returns a Boolean value that indicates whether the value of a tag starts with a text of more
+    /// than four characters.
+    private func hasText(_ text: String, in value: TIFFValue) -> Result<Bool, ByteReaderError> {
+        guard value.count >= text.utf8.count else {
+            return .success(false)
+        }
+        return offset(in: bytes, at: value.place)
+            .flatMap { bytes.read(at: $0, count: text.utf8.count) }
+            .map { $0.elementsEqual(text.utf8) }
+    }
+
+    /// Returns the part of the file that contains the offsets in the value of a tag.
+    private func offsets(in value: TIFFValue) -> Result<ByteSection, ByteReaderError> {
+        // One offset has four bytes, so it is in the tag itself
+        guard value.count > 1 else {
+            return bytes.section(at: value.place, count: offsetSize)
+        }
+        let count = min(value.count, maximumSubdirectoryCount)
+        return offset(in: bytes, at: value.place)
+            .flatMap { bytes.section(at: $0, count: count * offsetSize) }
+    }
+
+    /// Returns the tags of a directory that show the format of a raw image.
+    private func directory(
+        at offset: Result<Int, ByteReaderError>
+    ) -> Result<[TIFFTag: TIFFValue], ByteReaderError> {
+        offset.flatMap { directory in
+            bytes.integer(UInt16.self, at: directory, order: order).flatMap { count in
+                bytes.decode(
+                    at: directory + 2,
+                    upTo: min(Int(count), maximumTagCount) * tagSize
+                ) { tags in values(ofTags: tags, at: directory + 2) }
+            }
+        }
+    }
+
+    /// Returns the values of the tags that show the format of a raw image.
+    ///
+    /// - Parameters:
+    ///   - tags: The bytes of the tags.
+    ///   - start: The offset of these bytes in the file.
+    private func values(ofTags tags: RawSpan, at start: Int) -> [TIFFTag: TIFFValue] {
+        var values: [TIFFTag: TIFFValue] = [:]
+        // This is a loop because a closure cannot capture the span
+        for offset in stride(from: 0, to: tags.byteCount, by: tagSize) {
+            guard let number = tags.integer(UInt16.self, at: offset, order: order),
+                let tag = TIFFTag(rawValue: number)
+            else {
+                continue
+            }
+            // The end of the file can cut the last tag. Some types need only its number.
+            let count = tags.integer(UInt32.self, at: offset + 4, order: order) ?? 0
+            values[tag] = TIFFValue(
+                count: Int(clamping: count),
+                place: start + offset + 8,
+                short: tags.integer(UInt16.self, at: offset + 8, order: order) ?? 0
+            )
+        }
+        return values
+    }
+
+    /// Reads the offset of a part of the file.
+    ///
+    /// - Parameters:
+    ///   - section: The section that contains the offset.
+    ///   - place: The place of the offset in this section.
+    private func offset(in section: ByteSection, at place: Int) -> Result<Int, ByteReaderError> {
+        section.integer(UInt32.self, at: place, order: order)
+            // On a 32-bit device, an offset can be larger than `Int.max`
+            .map { Int(clamping: $0) }
     }
 }

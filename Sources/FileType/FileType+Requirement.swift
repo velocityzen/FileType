@@ -128,7 +128,7 @@ extension FileType {
     /// - Parameter groups: The MIME groups that you want to rule out.
     /// - Returns: The number of bytes.
     public static func minimumPrefixBytes(for groups: [FileTypeMIMEGroup]) -> Int {
-        GroupCandidate.candidates(for: groups).map(\.definition).minimumPrefixLength
+        GroupSearch(groups: MIMEGroupSet(groups)).definitions.minimumPrefixLength
     }
 }
 
