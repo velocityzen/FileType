@@ -1,3 +1,4 @@
+import Bytes
 import Foundation
 import SampleFiles
 import Testing
@@ -13,7 +14,7 @@ struct SourceTests {
     }
 
     @Test(
-        "a fixture has one type in data, at a URL and in a file handle",
+        "a fixture has one type in data, at a URL, in a file handle and in a reader",
         arguments: Fixtures.names
     )
     func fixtureHasOneType(name: String) throws {
@@ -40,7 +41,7 @@ struct SourceTests {
         #expect(FileType.detect(in: slice) == FileType.detect(in: data))
     }
 
-    /// Expects a type at a URL and in a file handle.
+    /// Expects a type at a URL, in a file handle and in a reader.
     private func expectSameType(
         inFileAt url: URL,
         as expected: FileType?,
@@ -53,5 +54,8 @@ struct SourceTests {
         #expect(atURL == expected, "at a URL", sourceLocation: sourceLocation)
         let inFileHandle = try FileType.read(from: fileHandle).get()
         #expect(inFileHandle == expected, "in a file handle", sourceLocation: sourceLocation)
+        let withFile = ByteReader.file(at: url)
+        let inReader = try withFile { FileType.read(from: $0) }.get()
+        #expect(inReader == expected, "in a reader", sourceLocation: sourceLocation)
     }
 }

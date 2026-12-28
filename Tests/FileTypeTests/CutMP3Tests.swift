@@ -13,7 +13,7 @@ struct CutMP3Tests {
         ofFile bytes: Data,
         matching groups: [FileTypeMIMEGroup]? = nil
     ) -> FileTypeExtension? {
-        try? FileType.type(of: ByteReader(bytes), matching: groups, isComplete: true).get()?.type
+        try? FileType.read(from: ByteReader(bytes), matching: groups).get()?.type
     }
 
     @Test("a file that ends inside its cover image is an MP3")

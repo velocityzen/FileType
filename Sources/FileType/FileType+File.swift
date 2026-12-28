@@ -82,6 +82,44 @@ extension FileType {
             .mapError(FileTypeReadError.init)
     }
 
+    /// Reads the bytes of a reader and returns their type.
+    ///
+    /// Use this function if your code reads the file with the
+    /// [Bytes](https://github.com/velocityzen/Bytes) package. The type and your own parser can then
+    /// share one reader, so the start of the file is loaded only once:
+    ///
+    /// ```swift
+    /// let withFile = ByteReader.file(at: "/path/to/photo.png")
+    /// let size = withFile { reader in
+    ///     FileType.read(from: reader).flatMap { fileType in
+    ///         fileType?.type == .png ? pngSize(in: reader.limited(to: 1_000_000)) : .success(nil)
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// In this example, `pngSize(in:)` is your own parser.
+    ///
+    /// Like ``read(from:matching:)-(URL,_)``, it reads only the parts that identify the type. The
+    /// reader must have all bytes of the file. For the first part of a file, use ``detect(in:)``.
+    ///
+    /// The reads count against the limit of the reader. `ByteReader.defaultLimit` is enough for all
+    /// types. With a lower limit, the type can be `nil` although the library knows it. In the example,
+    /// `limited(to:)` gives the parser a limit of its own, and it keeps the bytes that are already
+    /// loaded.
+    ///
+    /// - Parameters:
+    ///   - reader: A reader of a whole file.
+    ///   - groups: The MIME groups to look for, or `nil` to look for all types. If the array is
+    ///     empty, the type is always `nil`.
+    /// - Returns: The type, or `nil` if the library does not know it. If the reader cannot get the
+    ///   bytes, or its limit is already used up, the result is the failure of the reader.
+    public static func read(
+        from reader: ByteReader,
+        matching groups: [FileTypeMIMEGroup]? = nil
+    ) -> Result<FileType?, ByteReaderError> {
+        type(of: reader, matching: groups, isComplete: true)
+    }
+
     /// Returns the descriptor of a file handle, or a failure if the handle is closed.
     ///
     /// If a handle is closed, its property `fileDescriptor` stops the process. A read throws an

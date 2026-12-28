@@ -1,3 +1,4 @@
+import Bytes
 import Foundation
 import SampleFiles
 import Testing
@@ -19,6 +20,8 @@ struct FileTests {
         ] as [([FileTypeMIMEGroup]?, FileTypeExtension?)] {
             #expect(try FileType.read(from: image, matching: groups).get()?.type == expected)
             #expect(try FileType.read(from: fileHandle, matching: groups).get()?.type == expected)
+            let reader = ByteReader(try Data(contentsOf: image))
+            #expect(try FileType.read(from: reader, matching: groups).get()?.type == expected)
         }
     }
 

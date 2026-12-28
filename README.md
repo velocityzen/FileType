@@ -52,6 +52,22 @@ switch FileType.read(from: url) {
 
 If your code already opened the file, pass the `FileHandle` instead of the URL. The function always starts at the first byte of the file, and it does not change the offset of the handle.
 
+If your code reads the file with the [Bytes](https://github.com/velocityzen/Bytes) package, pass its `ByteReader`. The type and your own parser then share one reader, so the start of the file is loaded only once:
+
+```swift
+import Bytes
+import FileType
+
+let withFile = ByteReader.file(at: "/path/to/photo.png")
+let size = withFile { reader in
+    FileType.read(from: reader).flatMap { fileType in
+        fileType?.type == .png ? pngSize(in: reader.limited(to: 1_000_000)) : .success(nil)
+    }
+}
+```
+
+In this example, `pngSize(in:)` is your own parser. The search for the type counts against the read limit of the reader, so `limited(to:)` gives the parser a limit of its own. If the reader cannot get the bytes, you get its `ByteReaderError`.
+
 If the bytes are already in memory, call `FileType.detect(in:)`:
 
 ```swift
@@ -139,7 +155,7 @@ FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
 
 | API | What it gives you |
 | --- | --- |
-| `FileType.read(from:matching:)` | The type of a file at a URL or of an open `FileHandle`, as a `Result` |
+| `FileType.read(from:matching:)` | The type of a file at a URL, of an open `FileHandle` or of a `ByteReader`, as a `Result` |
 | `FileTypeReadError` | The reason why the system cannot read a file |
 | `FileType.detect(in:matching:)` | The type of the bytes in `Data` |
 | `FileType.detect(uti:)` and `FileType.detect(utType:)` | The type for a uniform type identifier, on Apple platforms |

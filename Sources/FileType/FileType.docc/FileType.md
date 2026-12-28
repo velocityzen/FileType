@@ -63,6 +63,7 @@ If a file is damaged, the result is a type or `nil`. A damaged or hostile file c
 
 - ``FileType/read(from:matching:)-(URL,_)``
 - ``FileType/read(from:matching:)-(FileHandle,_)``
+- ``FileType/read(from:matching:)-(ByteReader,_)``
 - ``FileTypeReadError``
 
 ### Detecting the type of data

@@ -34,12 +34,7 @@
                 let type = detect(bytes)
                 let longer = Data(repeating: 0xFF, count: before) + bytes + after
                 #expect(detect(longer.dropFirst(before).prefix(bytes.count)) == type)
-                let fileType = try FileType.type(
-                    of: ByteReader(bytes),
-                    matching: groups,
-                    isComplete: true
-                )
-                .get()
+                let fileType = try FileType.read(from: ByteReader(bytes), matching: groups).get()
                 if fileType != type {
                     #expect(bytes.starts(with: Data("ID3".utf8)))
                     #expect(fileType == FileTypeDefinition.mp3)
@@ -52,6 +47,41 @@
                     #expect(FileType.read(from: fileHandle, matching: groups) == .success(fileType))
                 }
                 try tc.event(type == nil ? "unknown" : "known")
+            }
+        }
+
+        /// A reader gives the same type if it loads any number of bytes at a time, and if it already
+        /// read other parts of the file. After the search, each read still gives the same result.
+        /// Safety. Differential: a new reader of bytes in memory.
+        @Test(.hegel(testCases: 1_000))
+        func aReaderInUseGivesTheSameType() throws {
+            try property(reaching: ["known", "unknown", "read before"]) { tc in
+                let bytes = try SampleBytes.draw(tc)
+                let windowSize = try tc.draw(
+                    .oneOf(.element(of: [0, 1, 4_096, 1_000_000]), .int(in: 0...10_000)),
+                    named: "window size"
+                )
+                let offset = Gen<Int>.oneOf(.int(in: 0...600), .int(in: 0...max(0, bytes.count)))
+                let before = try tc.draw(.array(of: offset, count: 0...6), named: "reads before")
+                let after = try tc.draw(.array(of: offset, count: 1...6), named: "reads after")
+
+                let reader = ByteReader(size: bytes.count, windowSize: windowSize) { span, start in
+                    for byte in bytes.dropFirst(start).prefix(span.freeCapacity) {
+                        span.append(byte)
+                    }
+                    return .success(())
+                }
+                for start in before {
+                    _ = reader.read(at: start, count: 16)
+                }
+                let type = FileType.read(from: reader)
+                #expect(type == FileType.read(from: ByteReader(bytes)))
+                for start in after {
+                    let expected = ByteReader(bytes).read(at: start, count: 16)
+                    #expect(reader.read(at: start, count: 16) == expected)
+                }
+                try tc.event(try type.get() == nil ? "unknown" : "known")
+                if !before.isEmpty { try tc.event("read before") }
             }
         }
 
