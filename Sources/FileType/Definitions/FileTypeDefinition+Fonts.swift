@@ -10,7 +10,14 @@ extension FileTypeDefinition {
             Signature.font(at: 4)
         }
         FileTypeDefinition(.otf, ext: "otf", mime: "font/otf") { "OTTO\0" }
-        FileTypeDefinition(.ttf, ext: "ttf", mime: "font/ttf") { [0x00, 0x01, 0x00, 0x00, 0x00] }
+        // The byte after the version is the start of the number of tables, which is below 256
+        FileTypeDefinition(.ttf, ext: "ttf", mime: "font/ttf") {
+            AnyOf {
+                [0x00, 0x01, 0x00, 0x00, 0x00]
+                // The version in some fonts for Apple systems
+                "true\0"
+            }
+        }
         FileTypeDefinition(.ttc, ext: "ttc", mime: "font/collection") { "ttcf" }
     }
 }
@@ -20,6 +27,9 @@ extension Signature {
     ///
     /// - Parameter offset: The offset of the bytes in the file.
     fileprivate static func font(at offset: Int) -> Signature {
-        .any([.bytes([0x00, 0x01, 0x00, 0x00], at: offset), .text("OTTO", at: offset)])
+        .any([
+            .bytes([0x00, 0x01, 0x00, 0x00], at: offset), .text("true", at: offset),
+            .text("OTTO", at: offset),
+        ])
     }
 }

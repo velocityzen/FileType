@@ -109,7 +109,15 @@ extension FileTypeDefinition {
                 at: 9
             )
         }
-        FileTypeDefinition(.tif, ext: "tif", mime: "image/tiff") { TIFF.signature }
+        FileTypeDefinition(.tif, ext: "tif", mime: "image/tiff") {
+            AnyOf {
+                TIFF.signature
+                // BigTIFF, for files of more than 4 GB. The offsets in it have eight bytes, so the
+                // format TIFF does not read its tags.
+                [0x49, 0x49, 0x2B, 0x00, 0x08, 0x00, 0x00, 0x00]
+                [0x4D, 0x4D, 0x00, 0x2B, 0x00, 0x08, 0x00, 0x00]
+            }
+        }
     }
 }
 

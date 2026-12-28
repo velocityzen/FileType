@@ -685,6 +685,29 @@ struct FileTypeTests {
         #expect(FileType.detect(in: Data(start.utf8))?.type == expected)
     }
 
+    @Test(
+        "a less common variant of a format has the same type",
+        arguments: [
+            // A font for Apple systems
+            (Array("true".utf8) + [0x00, 0x09, 0x00, 0x80], .ttf),
+            (Array("wOFFtrue".utf8), .woff), (Array("wOF2true".utf8), .woff2),
+            (Array("true, but not a font".utf8), nil),
+            // A Flash file with LZMA compression
+            (Array("ZWS".utf8) + [13, 0, 2, 0, 0, 0, 1, 0, 0, 0x5D, 0, 0, 0x20, 0], .swf),
+            (Array("ZWS is short for zero-width space".utf8), nil),
+            // Recorded packets with times in nanoseconds
+            ([0x4D, 0x3C, 0xB2, 0xA1, 2, 0, 4, 0], .pcap),
+            ([0xA1, 0xB2, 0x3C, 0x4D, 0, 2, 0, 4], .pcap),
+            // BigTIFF
+            ([0x49, 0x49, 0x2B, 0, 8, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0], .tif),
+            ([0x4D, 0x4D, 0, 0x2B, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16], .tif),
+            ([0x49, 0x49, 0x2B, 0, 4, 0, 0, 0], nil), ([0x49, 0x49, 0x2B, 0], nil),
+        ] as [([UInt8], FileTypeExtension?)]
+    )
+    func detectsVariants(start: [UInt8], expected: FileTypeExtension?) {
+        #expect(FileType.detect(in: Data(start))?.type == expected)
+    }
+
     @Test("only the bytes at 32 KB identify the image of a disc")
     func detectsDiscImages() {
         let image = Data(count: 32_769) + Data("CD001".utf8)

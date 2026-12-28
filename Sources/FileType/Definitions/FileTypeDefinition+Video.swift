@@ -28,6 +28,11 @@ extension FileTypeDefinition {
             AnyOf {
                 "CWS"
                 "FWS"
+                // With LZMA compression. The usual settings of LZMA come after the two sizes.
+                AllOf {
+                    "ZWS"
+                    Binary([0x5D, 0x00], at: 12)
+                }
             }
         }
     }
