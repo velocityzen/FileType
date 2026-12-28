@@ -2,17 +2,18 @@ import Benchmark
 import FileType
 import Foundation
 
-// These benchmarks measure `FileType.detect` with bytes in memory, with files, and in one group.
+// These benchmarks measure a detection from bytes in memory, from a file, and in one MIME group.
 //
 // The large files show whether a detection reads only what it needs. If it does, a large ZIP file
-// takes about as long and as much memory as a small one. A PDF file is searched to its end, so only
-// its memory can stay the same.
+// takes about the same time and memory as a small one. For a PDF file, only the memory can stay the
+// same, because a detection searches the whole file.
 //
-// The files are in the disk cache after the warmup. The name with "(baseline)" is the minimum: it
-// opens a file and reads the first 64 bytes.
+// The benchmark with "(baseline)" in its name shows the lowest possible cost: it opens a file and
+// reads the first 64 bytes. After the warmup, all files are in the disk cache.
 //
-// Each call that reads a file has an autorelease pool. `FileHandle` returns objects that stay in
-// memory until a pool ends. Without a pool, the peak memory grows with the number of calls.
+// Each call that reads a file has its own autorelease pool, because `FileHandle` returns objects
+// that stay in memory until a pool ends. Without the pool, the peak memory grows with the number of
+// calls.
 
 let benchmarks: @Sendable () -> Void = {
     Benchmark("read the start (baseline)", configuration: .detection()) { benchmark in
@@ -45,7 +46,7 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
-    // Comics and azw2cbz make this call for each record of a book. Many records are no image.
+    // Apps that read e-books make this call for each record of a book, and many are not images
     for sample in Sample.all where ["JPEG", "unknown"].contains(sample.format) {
         Benchmark("detect an image in data", configuration: .detection(["format": sample.format])) {
             benchmark,

@@ -2,29 +2,42 @@ import Bytes
 import FPBracket
 import Foundation
 
-// The caller can look at an error without an import of the package that defines it
+// With this export, code that handles an error does not need to import Bytes
 @_exported import enum Bytes.ByteReaderError
 
 extension FileType {
-    /// Finds the type of the file at a URL.
-    ///
-    /// This reads only the parts of the file that decide about its type, so a large file does not
-    /// take more memory than a small one. Most types need the first 4 KB. A ZIP archive also needs
-    /// its end, and a PDF is searched to its end.
+    /// Reads a file and returns its type.
     ///
     /// ```swift
     /// switch FileType.read(from: url) {
-    ///     case .success(let type?): print(type.mime)
+    ///     case .success(let fileType?): print(fileType.mime)
     ///     case .success(nil): print("The type is not known")
     ///     case .failure(let error): print(error.localizedDescription)
     /// }
     /// ```
     ///
+    /// This function reads only the parts of the file that identify its type. A large file does not
+    /// take more memory than a small one. For most types, these parts are in the first 4 KB. For a
+    /// ZIP archive, the function also reads the list of entries at the end. It searches a PDF file
+    /// to its end, in small parts.
+    ///
+    /// If you know what you are looking for, pass one or more MIME groups. The search is then
+    /// faster, and it returns only types in these groups:
+    ///
+    /// ```swift
+    /// let media = FileType.read(from: url, matching: [.audio, .video])
+    /// ```
+    ///
+    /// The function returns when it has the result. If the file is on a slow disk or on a network
+    /// volume, do not call the function on the main thread.
+    ///
     /// - Parameters:
-    ///   - url: The URL of a file on this device. Symbolic links are followed.
-    ///   - groups: The MIME groups to look for. The default looks for all types.
-    /// - Returns: The type, or `nil` if the library does not know it. The result is
-    ///   ``ByteReaderError/unreadable(_:code:)`` if there is no such file, or if it cannot be read.
+    ///   - url: The URL of a file on this device. The function follows symbolic links.
+    ///   - groups: The MIME groups to look for, or `nil` to look for all types. If the array is
+    ///     empty, the type is always `nil`.
+    /// - Returns: The type, or `nil` if the library does not know it. If the file does not exist or
+    ///   the system cannot read it, the result is the failure
+    ///   ``ByteReaderError/unreadable(_:code:)``.
     public static func read(
         from url: URL,
         matching groups: [FileTypeMIMEGroup]? = nil
@@ -37,17 +50,28 @@ extension FileType {
         return withFile { reader in type(of: reader, matching: groups) }
     }
 
-    /// Finds the type of an open file.
+    /// Reads an open file and returns its type.
     ///
-    /// This always looks at the file from its start. It does not use the offset of the handle, and
-    /// it does not change it.
+    /// Use this function if your code already opened the file. The function always starts at the
+    /// first byte of the file. It ignores the current offset of the handle and does not change it,
+    /// so you can continue to read where you were:
+    ///
+    /// ```swift
+    /// let fileHandle = try FileHandle(forReadingFrom: url)
+    /// defer { try? fileHandle.close() }
+    ///
+    /// let fileType = try FileType.read(from: fileHandle).get()
+    /// ```
+    ///
+    /// Like ``read(from:matching:)-(URL,_)``, it reads only the parts that identify the type.
     ///
     /// - Parameters:
-    ///   - fileHandle: An open handle that permits reading. The caller closes it.
-    ///   - groups: The MIME groups to look for. The default looks for all types.
-    /// - Returns: The type, or `nil` if the library does not know it. The result is
-    ///   ``ByteReaderError/unreadable(_:code:)`` if the handle belongs to something else
-    ///   than a file, such as a pipe, or if the file cannot be read.
+    ///   - fileHandle: A handle to a file that is open for reading. The function does not close it.
+    ///   - groups: The MIME groups to look for, or `nil` to look for all types. If the array is
+    ///     empty, the type is always `nil`.
+    /// - Returns: The type, or `nil` if the library does not know it. If the handle does not belong
+    ///   to a file, or the system cannot read the file, the result is the failure
+    ///   ``ByteReaderError/unreadable(_:code:)``. For example, a pipe is not a file.
     public static func read(
         from fileHandle: FileHandle,
         matching groups: [FileTypeMIMEGroup]? = nil

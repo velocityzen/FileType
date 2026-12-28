@@ -1,9 +1,9 @@
 extension FileTypeDefinition {
-    /// The definitions for types that are easy to find by mistake.
+    /// Types with a signature that files of other types can match by accident.
     ///
-    /// Their signatures are short, or far from the start of the file. A tar file has only a
-    /// checksum.
-    @ListBuilder<FileTypeDefinition> static var weakSignatures: [FileTypeDefinition] {
+    /// Some of these signatures are short. Others are far from the start of the file, where another
+    /// format can have any data.
+    @ArrayBuilder<FileTypeDefinition> static var weakSignatures: [FileTypeDefinition] {
         FileTypeDefinition(.lzh, ext: "lzh", mime: "application/x-lzh-compressed") {
             AnyOf {
                 for method in [
@@ -14,12 +14,12 @@ extension FileTypeDefinition {
                 }
             }
         }
-        // The extension can also be ps or mpeg
+        // Such a file can also have the extension ps or mpeg
         FileTypeDefinition(.mpg, ext: "mpg", mime: "video/MP1S") {
             [0x00, 0x00, 0x01, 0xBA]
             Bits(0x21, mask: 0xF1, at: 4)
         }
-        // The extension can also be m2p, vob or sub
+        // Such a file can also have the extension m2p, vob or sub
         FileTypeDefinition(.mpg, ext: "mpg", mime: "video/MP2P") {
             [0x00, 0x00, 0x01, 0xBA]
             Bits(0x44, mask: 0xC4, at: 4)
@@ -27,7 +27,7 @@ extension FileTypeDefinition {
         FileTypeDefinition(.j2c, ext: "j2c", mime: "image/j2c") { [0xFF, 0x4F, 0xFF, 0x51] }
         FileTypeDefinition(.jxl, ext: "jxl", mime: "image/jxl") {
             AnyOf {
-                // Two bytes also occur in other files, so a very short file does not count
+                // Other files can start with the same two bytes, so this excludes very short files
                 AllOf {
                     [0xFF, 0x0A]
                     Size(24 ... .max)
@@ -52,12 +52,12 @@ extension FileTypeDefinition {
         FileTypeDefinition(.s3m, ext: "s3m", mime: "audio/x-s3m") { Text("SCRM", at: 44) }
         FileTypeDefinition(.mts, ext: "mts", mime: "video/mp2t") {
             AnyOf {
-                // The packets have 188 bytes, and each starts with the same byte
+                // Each packet has 188 bytes and starts with the same byte
                 AllOf {
                     Text("G", at: 0)
                     Text("G", at: 188)
                 }
-                // Blu-ray discs have four more bytes before each packet
+                // On a Blu-ray disc, each packet has four more bytes in front
                 AllOf {
                     Text("G", at: 4)
                     Text("G", at: 196)
@@ -76,8 +76,8 @@ extension FileTypeDefinition {
                 Binary([0x02, 0x00, 0x02], at: 8)
             }
         }
-        // A tar file has no signature, but its first header has a checksum
-        FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarFormat) {
+        // The old tar format has no signature, but the first header has a checksum
+        FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarType(of:)) {
             Size(512 ... .max)
         } types: {
             FileType(type: .tar, ext: "tar", mime: "application/x-tar")

@@ -3,7 +3,7 @@ import Testing
 
 @testable import FileType
 
-/// A file with the part that decides its type after the first 1,024 bytes.
+/// A file in which the bytes that decide its type come after the first 1,024 bytes.
 struct LateFile: Sendable, CustomTestStringConvertible {
     let testDescription: String
     let type: FileTypeExtension

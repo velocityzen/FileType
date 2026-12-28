@@ -139,8 +139,8 @@
         )
 
         /// Comments of each length, and some of them have the signature of the last record. In a
-        /// comment of 65,534 bytes, one of these is a complete record that ends with the file. Such a
-        /// file has two correct readings, so that length is not in the list.
+        /// comment of 65,534 bytes, one of these is a complete record that ends with the file. Such
+        /// a file has two correct readings, so that length is not in the list.
         private static let comment = Gen<[UInt8]>.oneOf(
             .bytes(count: 0...40),
             Gen { tc in
@@ -168,7 +168,8 @@
     }
 
     extension ZipProperties.Part {
-        /// The type that this part gives, `.some(nil)` if it is not known, or `nil` for other parts.
+        /// The type that this part gives, `.some(nil)` if it is not known, or `nil` for other
+        /// parts.
         fileprivate var typeInMimetype: FileTypeExtension?? {
             if case .mimeType(let type, _) = self { .some(type) } else { nil }
         }

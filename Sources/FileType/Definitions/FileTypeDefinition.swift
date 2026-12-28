@@ -1,59 +1,84 @@
 import Bytes
 
-/// The complete definition of one type, or of a few types with the same start: their extensions,
-/// their MIME types, and the way to recognize them.
+/// A description of a file type: its file extension, its MIME type and how to recognize it.
 ///
-/// To add a type, add a case to ``FileTypeExtension`` and a definition to one of the groups in
-/// ``FileTypeDefinition/all``.
+/// A definition recognizes a file in one step or in two:
+///
+/// 1. The ``signature`` looks at the first bytes of the file. For most types, this is enough.
+/// 2. A ``Check`` reads more of the file. Such a definition can find several types that start with
+///    the same bytes. For example, a ZIP archive can be a Word document or an Android app.
+///
+/// To add a file type, add a case to ``FileTypeExtension``. Then add a definition to one of the
+/// lists in this folder, such as ``images``:
+///
+/// ```swift
+/// FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") { "GIF" }
+/// ```
+///
+/// The first definition that matches a file decides its type, so the order is important. See
+/// ``all``.
 struct FileTypeDefinition: Sendable {
-    /// The types that the definition can find.
+    /// The file types that the definition can find.
     let types: [FileType]
-    /// The condition on the start of the file. If the file does not meet it, the definition does
-    /// not match.
+    /// The condition that the first bytes of a file must meet.
     let signature: Signature
+    /// The step that decides the type of a file with the signature.
     private let decision: Decision
 
-    /// The way in which a definition finds the type of a file that has the signature.
+    /// A way to decide the type of a file with the signature.
     private enum Decision {
-        /// The signature is enough.
+        /// The signature is enough. The definition has only one type.
         case signature
-        /// A look at more of the file decides.
+        /// A check reads more of the file and picks one of the types.
         case check(reads: FileTypeDataRequirement, Check)
     }
 
-    /// Finds the type in the contents of a file, or `nil` if it is none that the check knows.
+    /// A function that reads a file and returns its type, or `nil` if it does not recognize it.
     ///
-    /// A check does not look at its offsets before it uses them. A read outside the file fails
-    /// with ``ByteReaderError/damaged``, and then the definition does not match.
+    /// A check can use offsets from the file without a test. A read outside the file fails with
+    /// ``ByteReaderError/damaged``, and then the definition does not match.
     typealias Check = @Sendable (ByteSection) -> Result<FileTypeExtension?, ByteReaderError>
 
-    /// Defines a type that its signature alone identifies.
+    /// Creates a definition for a type that the signature alone identifies.
+    ///
+    /// - Parameters:
+    ///   - type: The type to define.
+    ///   - ext: The usual file extension, without a dot.
+    ///   - mime: The MIME type.
+    ///   - signature: The parts of the signature. A file must have all of them.
     init(
         _ type: FileTypeExtension,
         ext: String,
         mime: String,
-        @ListBuilder<Signature> signature: () -> [Signature]
+        @ArrayBuilder<Signature> signature: () -> [Signature]
     ) {
         self.init(FileType(type: type, ext: ext, mime: mime), signature: signature)
     }
 
-    /// Makes a definition for a type that has more than one definition.
-    init(_ type: FileType, @ListBuilder<Signature> signature: () -> [Signature]) {
+    /// Creates a definition for an existing file type.
+    ///
+    /// Use this initializer if several definitions share one file type.
+    ///
+    /// - Parameters:
+    ///   - type: The file type to define.
+    ///   - signature: The parts of the signature. A file must have all of them.
+    init(_ type: FileType, @ArrayBuilder<Signature> signature: () -> [Signature]) {
         self.init(types: [type], parts: signature(), decision: .signature)
     }
 
-    /// Defines types that need a look at more of the file.
+    /// Creates a definition for types that the signature alone cannot identify.
     ///
     /// - Parameters:
     ///   - requirement: The part of the file that the check reads.
-    ///   - check: Finds the type in the contents of the file.
-    ///   - signature: The condition on the start of the file.
-    ///   - types: The types that the check can find. Each has another extension.
+    ///   - check: A function that reads the file and returns one of the types.
+    ///   - signature: The parts of the signature. A file must have all of them.
+    ///   - types: The types that the check can return. Each ``FileTypeExtension`` can occur only
+    ///     once.
     init(
         reads requirement: FileTypeDataRequirement,
         check: @escaping Check,
-        @ListBuilder<Signature> signature: () -> [Signature],
-        @ListBuilder<FileType> types: () -> [FileType]
+        @ArrayBuilder<Signature> signature: () -> [Signature],
+        @ArrayBuilder<FileType> types: () -> [FileType]
     ) {
         self.init(
             types: types(),
@@ -75,15 +100,15 @@ struct FileTypeDefinition: Sendable {
 }
 
 extension FileTypeDefinition {
-    /// The number of bytes at the start of a file that can show that the definition does not match.
-    var minimumPrefix: Int {
+    /// The number of bytes at the start of a file that can rule out the definition.
+    var minimumPrefixLength: Int {
         switch requirement {
             case .prefix(let count): count
             case .fullFile: signature.length
         }
     }
 
-    /// The part of a file that the definition needs.
+    /// The part of a file that the definition needs to find a type.
     var requirement: FileTypeDataRequirement {
         switch decision {
             case .check(reads: .fullFile, _): .fullFile
@@ -92,18 +117,24 @@ extension FileTypeDefinition {
         }
     }
 
-    /// Returns the definition without the other types, or `nil` if it can find none of these.
-    func limited(to isAllowed: (FileType) -> Bool) -> FileTypeDefinition? {
-        let types = types.filter(isAllowed)
+    /// Returns a definition that finds only the types that satisfy a condition.
+    ///
+    /// - Parameter isIncluded: A closure that returns `true` for each type to keep.
+    /// - Returns: The new definition, or `nil` if no type is left.
+    func limited(toTypesWhere isIncluded: (FileType) -> Bool) -> FileTypeDefinition? {
+        let types = types.filter(isIncluded)
         return types.isEmpty
             ? nil : FileTypeDefinition(types: types, signature: signature, decision: decision)
     }
 
-    /// Finds the type of a file that has the signature of the definition.
+    /// Returns the type of a file that has the signature of the definition.
     ///
-    /// A file can have the signature of a type and be damaged after it. Then this definition does
-    /// not match, and a later one can still find a more general type. The result is a failure only
-    /// if the file cannot be read.
+    /// A file can have the correct signature and be damaged after it. The result is then `nil`, so
+    /// that a later definition can still find a more general type.
+    ///
+    /// - Parameter file: The file to read. Its first bytes must match the signature.
+    /// - Returns: The type, or `nil` if the check does not recognize the file. The result is a
+    ///   failure only if the system cannot read the file.
     fileprivate func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         switch decision {
             case .signature: .success(types.first)
@@ -116,21 +147,23 @@ extension FileTypeDefinition {
 }
 
 extension [FileTypeDefinition] {
-    /// Finds the type of a file with the first definition that matches.
+    /// Returns the type of a file, from the first definition that matches.
     ///
-    /// An ID3 header can be before any audio format. If there is one, only the contents after it
-    /// count, because the text or the image in the header can have the signature of another type.
+    /// Any audio file can start with an ID3 header. The text or the image in this header can look
+    /// like the signature of another type, so this function skips the header.
     ///
-    /// - Returns: The type, or `nil` if no definition matches. The result is a failure if the file
-    ///   cannot be read.
+    /// - Parameter file: The file to read.
+    /// - Returns: The type, or `nil` if no definition matches. The result is a failure only if the
+    ///   system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         file.contentAfterID3Header()
             .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
     }
 
+    /// Returns the type from the first definition that matches the start of a file.
     private func firstMatch(in file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.decode(at: 0, upTo: FileTypeDefinition.longestSignature) { start in
-            // A loop, because a closure cannot use the span
+        file.decode(at: 0, upTo: FileTypeDefinition.longestSignatureLength) { start in
+            // This is a loop because a closure cannot capture the span
             for definition in self where definition.signature.matches(start) {
                 switch definition.type(of: file) {
                     case .success(nil): continue

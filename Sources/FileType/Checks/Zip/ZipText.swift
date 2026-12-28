@@ -2,23 +2,25 @@ import Bytes
 import FTZlib
 import Foundation
 
-/// The limit on the size of a text in an archive, in bytes. The texts that this library reads have
-/// a few kilobytes.
+/// The size of the largest text to read from an archive, in bytes.
+///
+/// The texts that this library reads usually have a few kilobytes.
 private let maximumTextSize = 1_048_576
 
 extension ZipEntry {
-    /// Reads the entry as text.
+    /// Returns the content of the entry as text.
     ///
-    /// - Returns: The text, or `nil` if the entry is damaged, too large, or not text in UTF-8.
+    /// - Parameter archive: The archive that contains the entry.
+    /// - Returns: The text, or `nil` if the entry is damaged, too large, or not UTF-8 text.
     func text(in archive: ByteSection) -> Result<String?, ByteReaderError> {
-        guard compressedSize <= maximumTextSize, size <= maximumTextSize else {
+        guard compressedSize <= maximumTextSize, uncompressedSize <= maximumTextSize else {
             return .success(nil)
         }
         return compressedBytes(in: archive)
             .flatMap { bytes in
-                switch method {
+                switch compressionMethod {
                     case 0: .success(bytes)
-                    case 8: inflate(bytes, size: size)
+                    case 8: inflate(bytes, uncompressedSize: uncompressedSize)
                     default: .failure(.damaged)
                 }
             }
@@ -26,37 +28,45 @@ extension ZipEntry {
             .ignoringDamage()
     }
 
-    /// Reads the first bytes of the entry.
+    /// Returns the first bytes of the content, if the entry is not compressed.
     ///
-    /// - Returns: The bytes, or `nil` if the entry is damaged or compressed.
-    func start(upTo count: Int, in archive: ByteSection) -> Result<[UInt8]?, ByteReaderError> {
-        guard method == 0 else {
+    /// - Parameters:
+    ///   - maxLength: The number of bytes to return at most.
+    ///   - archive: The archive that contains the entry.
+    /// - Returns: The bytes, or `nil` if the entry is compressed or damaged.
+    func prefix(
+        _ maxLength: Int,
+        in archive: ByteSection
+    ) -> Result<[UInt8]?, ByteReaderError> {
+        guard compressionMethod == 0 else {
             return .success(nil)
         }
         return contentOffset(in: archive)
-            .flatMap { archive.read(at: $0, upTo: min(count, compressedSize)) }
+            .flatMap { archive.read(at: $0, upTo: min(maxLength, compressedSize)) }
             .map(Optional.some)
             .ignoringDamage()
     }
 
-    /// Reads the bytes of the entry as the archive has them.
+    /// Returns the content of the entry as the archive stores it.
     private func compressedBytes(in archive: ByteSection) -> Result<[UInt8], ByteReaderError> {
         contentOffset(in: archive).flatMap { archive.read(at: $0, count: compressedSize) }
     }
 
-    /// Finds the content of the entry, which follows a second header.
+    /// Returns the offset of the content in the archive. The content comes after the local header.
     private func contentOffset(in archive: ByteSection) -> Result<Int, ByteReaderError> {
-        archive.decode(at: headerOffset, upTo: localHeaderSize, contentOffset(inLocalHeader:))
+        archive.decode(at: localHeaderOffset, upTo: localHeaderSize, contentOffset(inLocalHeader:))
             .flatMap { .fromOptional($0, error: .damaged) }
-            .map { headerOffset + $0 }
+            .map { localHeaderOffset + $0 }
     }
 }
 
-/// The number of bytes in the header in front of an entry, without the name.
+/// The size of a local header, in bytes, without the name of the entry.
 private let localHeaderSize = 30
 
-/// Returns the number of bytes between the start of a header and the content of the entry, or
-/// `nil` if the header is cut or has another signature.
+/// Returns the offset of the content from the start of its local header.
+///
+/// - Parameter header: The first bytes of the local header.
+/// - Returns: The offset, or `nil` if the header is incomplete or has the wrong signature.
 private func contentOffset(inLocalHeader header: RawSpan) -> Int? {
     guard header.integer(UInt32.self, at: 0, order: .littleEndian) == 0x0403_4B50,
         let nameLength = header.integer(UInt16.self, at: 26, order: .littleEndian),
@@ -67,17 +77,22 @@ private func contentOffset(inLocalHeader header: RawSpan) -> Int? {
     return localHeaderSize + Int(nameLength) + Int(extraLength)
 }
 
-/// Restores the original bytes of a compressed entry.
+/// Returns the original bytes of an entry that is compressed with the deflate method.
 ///
 /// - Parameters:
-///   - bytes: The compressed bytes, without the header of a zlib stream.
-///   - size: The number of original bytes. If there are more, the result is a failure.
-private func inflate(_ bytes: [UInt8], size: Int) -> Result<[UInt8], ByteReaderError> {
-    guard size > 0 else {
+///   - bytes: The compressed bytes, without a zlib header.
+///   - uncompressedSize: The number of original bytes.
+/// - Returns: The original bytes. If the compressed bytes are damaged or give more than
+///   `uncompressedSize` bytes, the result is the failure ``ByteReaderError/damaged``.
+private func inflate(
+    _ bytes: [UInt8],
+    uncompressedSize: Int
+) -> Result<[UInt8], ByteReaderError> {
+    guard uncompressedSize > 0 else {
         return .success([])
     }
     var stream = z_stream()
-    // A negative number of bits means that there is no zlib header
+    // A negative number of window bits tells zlib that there is no header
     guard
         inflateInit2_(
             &stream,
@@ -91,12 +106,12 @@ private func inflate(_ bytes: [UInt8], size: Int) -> Result<[UInt8], ByteReaderE
     defer { inflateEnd(&stream) }
 
     var status = Z_OK
-    let output = [UInt8](unsafeUninitializedCapacity: size) { output, count in
+    let output = [UInt8](unsafeUninitializedCapacity: uncompressedSize) { output, count in
         status = bytes.withUnsafeBufferPointer { input in
             stream.next_in = UnsafeMutablePointer(mutating: input.baseAddress)
             stream.avail_in = uInt(input.count)
             stream.next_out = output.baseAddress
-            stream.avail_out = uInt(size)
+            stream.avail_out = uInt(uncompressedSize)
             return FTZlib.inflate(&stream, Z_FINISH)
         }
         count = Int(stream.total_out)

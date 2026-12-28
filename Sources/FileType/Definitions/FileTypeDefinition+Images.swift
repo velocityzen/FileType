@@ -1,17 +1,17 @@
 extension FileTypeDefinition {
-    // These types have two definitions: one for their usual start, and one for a tag in the
-    // directory
+    // These types have two definitions. One matches the usual start of the file, and the other one
+    // looks for a tag in the TIFF directory.
     private static let arw = FileType(type: .arw, ext: "arw", mime: "image/x-sony-arw")
     private static let dng = FileType(type: .dng, ext: "dng", mime: "image/x-adobe-dng")
 
-    /// The definitions for images.
+    /// Images.
     ///
-    /// Raw images from cameras are often TIFF files, so their definitions come before the one for
-    /// TIFF.
-    @ListBuilder<FileTypeDefinition> static var images: [FileTypeDefinition] {
+    /// Many raw images from cameras are TIFF files with extra data, so their definitions come
+    /// before the definition of TIFF.
+    @ArrayBuilder<FileTypeDefinition> static var images: [FileTypeDefinition] {
         FileTypeDefinition(.jls, ext: "jls", mime: "image/jls") { [0xFF, 0xD8, 0xFF, 0xF7] }
         FileTypeDefinition(.jpg, ext: "jpg", mime: "image/jpeg") { [0xFF, 0xD8, 0xFF] }
-        FileTypeDefinition(reads: .fullFile, check: pngFormat) {
+        FileTypeDefinition(reads: .fullFile, check: pngType(of:)) {
             [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         } types: {
             FileType(type: .png, ext: "png", mime: "image/png")
@@ -64,8 +64,8 @@ extension FileTypeDefinition {
                 Binary([0x08, 0x00, 0x00, 0x00, 0x27, 0x00, 0xFE, 0x00], at: 4)
             }
         }
-        // A tag in the directory of a TIFF file gives the camera format
-        FileTypeDefinition(reads: .fullFile, check: tiffFormat) {
+        // A tag in the TIFF directory shows which raw format the file has
+        FileTypeDefinition(reads: .fullFile, check: tiffType(of:)) {
             .tiff
         } types: {
             dng
@@ -95,19 +95,19 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
-    /// A little-endian TIFF file.
+    /// A TIFF file with little-endian numbers.
     fileprivate static let tiff: Signature = [0x49, 0x49, 0x2A, 0x00]
 
-    /// A JPEG 2000 file of a type.
-    static func jpeg2000(_ type: String) -> Signature {
+    /// A JPEG 2000 file with the given brand, which is a code of four characters.
+    static func jpeg2000(_ brand: String) -> Signature {
         .all([
             [0x00, 0x00, 0x00, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87, 0x0A],
-            .text(type, at: 20),
+            .text(brand, at: 20),
         ])
     }
 
-    /// A RIFF file of a type.
-    static func riff(_ type: String) -> Signature {
-        .all(["RIFF", .text(type, at: 8)])
+    /// A RIFF file with the given form type, such as `WEBP` or `WAVE`.
+    static func riff(_ formType: String) -> Signature {
+        .all(["RIFF", .text(formType, at: 8)])
     }
 }

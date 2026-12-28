@@ -1,6 +1,6 @@
 extension FileTypeDefinition {
-    /// The definitions for databases, for scientific data and for models of objects.
-    @ListBuilder<FileTypeDefinition> static var data: [FileTypeDefinition] {
+    /// Databases, scientific data, drawings and 3D models.
+    @ArrayBuilder<FileTypeDefinition> static var data: [FileTypeDefinition] {
         FileTypeDefinition(.sql, ext: "sqlite", mime: "application/x-sqlite3") { "SQLi" }
         FileTypeDefinition(.parquet, ext: "parquet", mime: "application/vnd.apache.parquet") {
             AnyOf {
@@ -12,13 +12,13 @@ extension FileTypeDefinition {
         FileTypeDefinition(.arr, ext: "arrow", mime: "application/x-apache-arrow") { "ARROW1\0\0" }
         FileTypeDefinition(.ble, ext: "blend", mime: "application/x-blender") { "BLENDER" }
         FileTypeDefinition(.drc, ext: "drc", mime: "application/vnd.google.draco") { "DRACO" }
-        // The version of a drawing is a number from 1000 to 1050
+        // The version of a drawing is AC1000 to AC1050
         FileTypeDefinition(.dwg, ext: "dwg", mime: "image/vnd.dwg") {
             AnyOf {
                 AllOf {
                     "AC10"
-                    Byte(digits("0"..."4"), at: 4)
-                    Byte(digits("0"..."9"), at: 5)
+                    Byte(asciiDigits("0"..."4"), at: 4)
+                    Byte(asciiDigits("0"..."9"), at: 5)
                 }
                 "AC1050"
             }
@@ -55,13 +55,16 @@ extension FileTypeDefinition {
             Binary([0x27, 0x0A] + Array(repeating: 0, count: 10), at: 2)
         }
         FileTypeDefinition(.skp, ext: "skp", mime: "application/vnd.sketchup.skp") {
-            Binary([0xFF, 0xFE, 0xFF, 0x0E] + utf16("SketchUp Model", .littleEndian), at: 0)
+            Binary(
+                [0xFF, 0xFE, 0xFF, 0x0E] + utf16Bytes(of: "SketchUp Model", order: .littleEndian),
+                at: 0
+            )
         }
         FileTypeDefinition(.stl, ext: "stl", mime: "model/stl") { "solid " }
     }
 }
 
-/// Returns the bytes of a range of ASCII digits.
-private func digits(_ range: ClosedRange<Unicode.Scalar>) -> ClosedRange<UInt8> {
+/// Returns the ASCII codes for a range of digits.
+private func asciiDigits(_ range: ClosedRange<Unicode.Scalar>) -> ClosedRange<UInt8> {
     UInt8(ascii: range.lowerBound)...UInt8(ascii: range.upperBound)
 }

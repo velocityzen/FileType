@@ -1,18 +1,19 @@
 import Bytes
 
-/// The limit on the bytes to search. One gigabyte takes less than a second, and larger files are
-/// not drawings.
+/// The number of bytes to search at most.
+///
+/// A search of one gigabyte takes less than a second. Larger files are not drawings.
 private let searchLimit = 1024 * 1024 * 1024
-/// The offset where the search starts. The private data is never in the first lines of the file.
+/// The offset where the search starts. The private data is never in the first lines of a file.
 private let searchStart = 1_350
-/// The start of the names of the private data.
+/// The text that all names of private data start with.
 private let privateDataName = Array("AIPrivateData".utf8)
 
-/// Recognizes a PDF file that Adobe Illustrator can edit.
+/// Returns the type of a PDF file that can be an Adobe Illustrator document.
 ///
-/// Illustrator keeps its own data in the file, under names that start with `AIPrivateData`. They
-/// can be anywhere, so this searches the whole file.
-func illustratorFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
+/// Illustrator adds its own data to the PDF file, under names that start with `AIPrivateData`. The
+/// data can be anywhere, so this function searches the whole file.
+func illustratorType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.limited(to: searchLimit)
         .section(from: searchStart)
         .flatMap { $0.firstOffset(of: privateDataName) }

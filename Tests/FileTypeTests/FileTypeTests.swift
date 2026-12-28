@@ -149,8 +149,8 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-table.pages", expectedType: .pages),
 ]
 
-/// These samples have the start of an archive, but not the list of its entries. So the only thing
-/// that they show is that they are ZIP archives.
+/// Samples that contain the start of an archive, but not the list of its entries. Without this
+/// list, the library can see only that they are ZIP archives.
 private let samplesOfCutArchives = ["fixture.key", "fixture.numbers", "fixture.pages"]
 
 private let baselineDetectionCases: [DetectionCase] = FileTypeExtension.allCases.compactMap {
@@ -279,7 +279,7 @@ struct FileTypeTests {
     @Test("states a prefix only if it is enough", arguments: Fixtures.names)
     func statesASufficientPrefix(name: String) throws {
         let data = try Fixtures.data(named: name)
-        // The size of an ID3 header comes on top of the prefix
+        // For a file with an ID3 header, the prefix is not enough
         guard let type = FileType.detect(in: data), !data.starts(with: Data("ID3".utf8)),
             case .prefix(let count) = FileType.dataRequirement(for: type.type)
         else {
@@ -427,7 +427,7 @@ struct FileTypeTests {
     func detectsASFWithTooLargeObject(size: UInt64) {
         let start = Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9])
         let object = Data(count: 16) + withUnsafeBytes(of: size.littleEndian) { Data($0) }
-        // The definitions that read the objects need 1,024 bytes
+        // The signature alone identifies the file, so the library does not read the object
         let data = start + Data(count: 20) + object + Data(count: 1_024)
 
         #expect(FileType.detect(in: data)?.type == .asf)
@@ -500,7 +500,7 @@ struct FileTypeTests {
         #expect(FileType.dataRequirement(for: .iso) == .prefix(image.count))
         // The other types do not need these bytes
         #expect(FileType.minimumPrefixBytes(for: .image) < 4_096)
-        #expect(FileTypeDefinition.longestSignature < 4_096)
+        #expect(FileTypeDefinition.longestSignatureLength < 4_096)
     }
 
     @Test("returns nil for malformed named fixtures")

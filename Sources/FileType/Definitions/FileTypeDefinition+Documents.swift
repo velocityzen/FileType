@@ -1,8 +1,8 @@
 extension FileTypeDefinition {
-    /// The definitions for documents, books and mail.
-    @ListBuilder<FileTypeDefinition> static var documents: [FileTypeDefinition] {
-        // A PDF file with the private data of Adobe Illustrator
-        FileTypeDefinition(reads: .fullFile, check: illustratorFormat) {
+    /// Documents, help files and mail.
+    @ArrayBuilder<FileTypeDefinition> static var documents: [FileTypeDefinition] {
+        // An Illustrator document is a PDF file with private data
+        FileTypeDefinition(reads: .fullFile, check: illustratorType(of:)) {
             "%PDF"
         } types: {
             FileType(type: .ai, ext: "ai", mime: "application/postscript")
@@ -14,7 +14,7 @@ extension FileTypeDefinition {
                     "%!PS-Adobe-"
                     Text(" EPSF-", at: 14)
                 }
-                // A preview image can be in front of the text
+                // A file with a preview image starts with these bytes, and the text comes later
                 [0xC5, 0xD0, 0xD3, 0xC6]
             }
         }
@@ -36,9 +36,9 @@ extension FileTypeDefinition {
         FileTypeDefinition(.pst, ext: "pst", mime: "application/vnd.ms-outlook") { "!BDN" }
     }
 
-    /// The definitions for text files that programs read, such as subtitles and lists of streams.
-    @ListBuilder<FileTypeDefinition> static var textFiles: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(manifestStartSize), check: manifestFormat) {
+    /// Text files for a special purpose, such as subtitles, contacts and lists of video streams.
+    @ArrayBuilder<FileTypeDefinition> static var textFiles: [FileTypeDefinition] {
+        FileTypeDefinition(reads: .prefix(manifestStartSize), check: manifestType(of:)) {
             .textFile
         } types: {
             FileType(type: .m3u, ext: "m3u", mime: "application/vnd.apple.mpegurl")
@@ -62,8 +62,8 @@ extension FileTypeDefinition {
             AnyOf {
                 "<?xml "
                 [0xEF, 0xBB, 0xBF, 0x3C, 0x3F, 0x78, 0x6D, 0x6C]
-                Binary([0xFE, 0xFF] + utf16("<?xml", .bigEndian), at: 0)
-                Binary([0xFF, 0xFE] + utf16("<?xml", .littleEndian), at: 0)
+                Binary([0xFE, 0xFF] + utf16Bytes(of: "<?xml", order: .bigEndian), at: 0)
+                Binary([0xFF, 0xFE] + utf16Bytes(of: "<?xml", order: .littleEndian), at: 0)
             }
         }
         FileTypeDefinition(.vcf, ext: "vcf", mime: "text/vcard") { "BEGIN:VCARD" }
@@ -72,7 +72,7 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
-    /// A text file that starts with white space, a tag, a `#`, or the mark of an encoding.
+    /// A text file that starts with white space, a tag, a `#` or a byte order mark.
     fileprivate static let textFile: Signature = .any([
         "<", "#", " ", .byte(0x09...0x0D, at: 0), [0xEF, 0xBB, 0xBF], [0xFF, 0xFE], [0xFE, 0xFF],
     ])

@@ -1,14 +1,17 @@
-/// The complete definition of a document that is a ZIP archive and has its own MIME type inside.
+/// A description of a document format that is a ZIP archive and contains its own MIME type.
+///
+/// To add such a format, add a case to ``FileTypeExtension`` and a value to ``all``.
 struct ZipDocument: Sendable {
-    let type: FileType
-    /// The MIME types that such documents have inside, in lowercase.
+    /// The file type of the document.
+    let fileType: FileType
+    /// The MIME types that these documents contain, in lowercase.
     let mimeTypes: [String]
 }
 
 extension ZipDocument {
-    /// The documents that a ZIP archive can be.
-    @ListBuilder<ZipDocument> static var all: [ZipDocument] {
-        // EPUB books and OpenDocument files have the entry `mimetype`
+    /// All document formats that contain their own MIME type.
+    @ArrayBuilder<ZipDocument> static var all: [ZipDocument] {
+        // EPUB books and OpenDocument files have their MIME type in the entry `mimetype`
         ZipDocument(.epub, ext: "epub", mime: "application/epub+zip")
         ZipDocument(.odt, ext: "odt", mime: "application/vnd.oasis.opendocument.text")
         ZipDocument(.ott, ext: "ott", mime: "application/vnd.oasis.opendocument.text-template")
@@ -27,8 +30,8 @@ extension ZipDocument {
         ZipDocument(.odg, ext: "odg", mime: "application/vnd.oasis.opendocument.graphics")
         ZipDocument(.otg, ext: "otg", mime: "application/vnd.oasis.opendocument.graphics-template")
 
-        // Microsoft Office files have the type of their main part in a list. Programs also use
-        // other names than the registered ones for some of these types.
+        // Microsoft Office files list the type of each part in the entry `[Content_Types].xml`. For
+        // some formats, programs also use MIME types that are not registered.
         ZipDocument(
             .docx,
             ext: "docx",
@@ -113,28 +116,37 @@ extension ZipDocument {
             also: ["application/vnd.ms-visio.drawing"]
         )
 
-        // A 3MF model has only the type of its main part
+        // A 3MF model contains the type of its main part, but not its own MIME type
         ZipDocument(
-            type: FileType(type: .threemf, ext: "3mf", mime: "model/3mf"),
-            mimeTypes: [modelType]
+            fileType: FileType(type: .threemf, ext: "3mf", mime: "model/3mf"),
+            mimeTypes: [modelMIMEType]
         )
     }
 
-    /// The type of the main part of a 3MF model.
-    static let modelType = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+    /// The MIME type of the main part of a 3MF model.
+    static let modelMIMEType = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
 
-    /// Finds the document with a MIME type inside. Uppercase and lowercase letters are the same.
+    /// Returns the type of the document that contains a MIME type, or `nil` if there is none.
+    ///
+    /// - Parameter mimeType: The MIME type, in uppercase or lowercase letters.
     static func type(withMIMEType mimeType: String) -> FileTypeExtension? {
         typesByMIMEType[mimeType.lowercased()]
     }
 
     private static let typesByMIMEType = Dictionary(
         uniqueKeysWithValues: all.flatMap { document in
-            document.mimeTypes.map { ($0, document.type.type) }
+            document.mimeTypes.map { ($0, document.fileType.type) }
         }
     )
 
+    /// Creates a description of a document format.
+    ///
+    /// - Parameters:
+    ///   - type: The type of the document.
+    ///   - ext: The usual file extension, without a dot.
+    ///   - mime: The MIME type, which the document also contains.
+    ///   - others: Other MIME types that some programs write, in lowercase.
     private init(_ type: FileTypeExtension, ext: String, mime: String, also others: [String] = []) {
-        self.init(type: FileType(type: type, ext: ext, mime: mime), mimeTypes: [mime] + others)
+        self.init(fileType: FileType(type: type, ext: ext, mime: mime), mimeTypes: [mime] + others)
     }
 }

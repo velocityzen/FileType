@@ -5,7 +5,7 @@ import Testing
 
 @testable import FileType
 
-/// The checks that read more than a signature.
+/// Tests for the checks, which read more of a file than its signature.
 @Suite("Checks")
 struct CheckTests {
     // MARK: Illustrator
@@ -93,7 +93,8 @@ struct CheckTests {
 
     @Test("a manifest is recognized in each encoding", arguments: manifests)
     func encodings(text: String, expected: FileTypeExtension) {
-        let little = Data(utf16(text, .littleEndian)), big = Data(utf16(text, .bigEndian))
+        let little = Data(utf16Bytes(of: text, order: .littleEndian)),
+            big = Data(utf16Bytes(of: text, order: .bigEndian))
         for bytes in [
             Data(text.utf8), Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8),
             Data([0xFF, 0xFE]) + little, Data([0xFE, 0xFF]) + big,
@@ -111,7 +112,7 @@ struct CheckTests {
     )
     func otherText(text: String) {
         let bytes = Data(text.utf8)
-        #expect(manifestFormat(ByteSection(ByteReader(bytes))) == .success(nil))
+        #expect(manifestType(of: ByteSection(ByteReader(bytes))) == .success(nil))
     }
 
     @Test("a character that the end of the start cuts is no error", arguments: 0...3)
@@ -126,7 +127,7 @@ struct CheckTests {
     @Test("many comments in a manifest do not use up the stack")
     func manyComments() {
         let text = String(repeating: "<!>", count: manifestStartSize / 3)
-        #expect(manifestFormat(ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
+        #expect(manifestType(of: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
     }
 
     // MARK: Cost

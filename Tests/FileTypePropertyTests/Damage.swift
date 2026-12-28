@@ -4,23 +4,30 @@
     import Foundation
     import HegelTesting
 
-    /// Something that went wrong with a file. Positions wrap around, so any number is in the file.
+    /// A change that damages a file.
+    ///
+    /// A position after the end of the file starts again at the first byte, so every position is
+    /// valid.
     enum Damage: Sendable {
-        /// Bytes that have other values, such as a length that is now huge
+        /// Replaces bytes, for example a length with a much larger one.
         case overwrite(at: Int, with: [UInt8])
+        /// Inserts new bytes.
         case insert([UInt8], at: Int)
+        /// Removes bytes.
         case remove(at: Int, count: Int)
-        /// Only the start is left
+        /// Removes all bytes from a position to the end of the file.
         case cut(at: Int)
-        /// Bytes from one place again in another, such as a header where text was
+        /// Inserts a copy of bytes from another position, for example a header in the middle of
+        /// text.
         case copy(from: Int, count: Int, to: Int)
 
-        /// Lengths and offsets that are often read wrong
+        /// Lengths and offsets that often cause mistakes in a parser.
         private static let numbers: [[UInt8]] = [
             [0, 0, 0, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, 0, 0, 8], [8, 0, 0, 0],
             [255, 255, 255, 255], [127, 255, 255, 255], [255, 255, 255, 127],
         ]
 
+        /// Returns a damaged copy of a file.
         func apply(to data: Data) -> Data {
             guard !data.isEmpty else {
                 return data
@@ -46,9 +53,10 @@
             return Data(bytes)
         }
 
+        /// A generator for any kind of damage.
         static let any: Gen<Damage> = Gen { tc in
-            // Most of what matters is at the start of a file. The other numbers are more than any
-            // sample has bytes, so they reach its end.
+            // Most important bytes are at the start of a file. The second range is larger than any
+            // sample, so it reaches the end of the file.
             let position = Gen<Int>.oneOf(.int(in: 0...300), .int(in: 0...100_000))
             let place = try tc.draw(position)
             switch try tc.draw(.int(in: 0...4)) {

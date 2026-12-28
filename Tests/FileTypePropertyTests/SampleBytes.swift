@@ -7,24 +7,26 @@
 
     @testable import FileType
 
-    /// The files that the properties are about.
+    /// Random files for the property tests.
     enum SampleBytes {
-        /// The most bytes that a sample has. Only a few formats need more, and those have a
-        /// definition for the start of the file too.
+        /// The size of the largest sample, in bytes. Only a few formats need more than this, and
+        /// those also have a definition for the start of the file.
         static let largestSize = 65_536
 
         /// The start of each fixture, with its name.
         static let fixtures: [String: Data] = Dictionary(
             uniqueKeysWithValues: Fixtures.names.compactMap { name in
-                // The bytes are copied, so that a sample is not a slice of a larger file
+                // This copies the bytes, so that a sample is not a slice of a larger file
                 (try? Fixtures.data(named: name)).map { (name, Data($0.prefix(largestSize))) }
             }
         )
 
         private static let fixture = Gen<String>.element(of: fixtures.keys.sorted())
 
-        /// Draws a fixture with or without damage, the signature of a definition with any bytes
-        /// after it, or any bytes.
+        /// Draws a file.
+        ///
+        /// It is a fixture that can have damage, a signature with random bytes after it, or only
+        /// random bytes.
         static func draw(_ tc: TestCase) throws -> Data {
             switch try tc.draw(.int(in: 0...9), named: "kind") {
                 case 0: return Data(try tc.draw(.bytes(count: 0...600), named: "bytes"))
@@ -39,7 +41,9 @@
             }
         }
 
-        /// Draws a fixture, or the start of one and the rest of another, and then up to four damages.
+        /// Draws a fixture and damages it up to four times.
+        ///
+        /// Some of these files have the start of one fixture and the rest of another.
         private static func damagedFixture(_ tc: TestCase) throws -> Data {
             var file = fixtures[try tc.draw(fixture, named: "fixture")] ?? Data()
             if try tc.draw(.bool(probability: 0.2), named: "is joined") {

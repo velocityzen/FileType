@@ -36,15 +36,15 @@
             }
         }
 
-        /// A damaged file gives a type or none. It never crashes, and the cost of its reads grows with
-        /// its size and not with the numbers in it.
-        /// Safety. Bound: a limit on the cost does not change the answer.
+        /// A damaged file gives a type or none. It never crashes, and the cost of its reads grows
+        /// with its size and not with the numbers in it. Safety. Bound: a limit on the cost does
+        /// not change the answer.
         @Test(.hegel(testCases: 5_000))
         func damageHasALimitedCost() throws {
             try property(reaching: ["checked", "signature only", "unknown"]) { tc in
                 let bytes = try SampleBytes.draw(tc)
-                // The shortest part that a check reads one by one is a PNG chunk of 12 bytes. The other
-                // parts are read at most four times.
+                // The shortest part that a check reads one by one is a PNG chunk of 12 bytes. The
+                // other parts are read at most four times.
                 let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
 
                 let type = FileTypeDefinition.all.type(

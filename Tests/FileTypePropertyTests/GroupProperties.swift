@@ -9,9 +9,9 @@
 
     @Suite("MIME group properties", .hegel)
     struct GroupProperties {
-        /// A search in one group gives a type of that group or none. If the type of a file is in the
-        /// group, the search gives the same type.
-        /// Safety. Differential: the search in all groups.
+        /// A search in one group gives a type of that group or none. If the type of a file is in
+        /// the group, the search gives the same type. Safety. Differential: the search in all
+        /// groups.
         @Test(.hegel(testCases: 2_000))
         func groupsKeepTheType() throws {
             try property(reaching: ["in the group", "in another group", "unknown"]) { tc in

@@ -6,14 +6,19 @@
             Dictionary(grouping: all, by: \.mime)
         }()
 
-        /// Detect a file type from a Uniform Type Identifier string.
+        /// Returns the file type for a uniform type identifier.
         ///
-        /// Uses the system's `UTType` to resolve the MIME type and file extension,
-        /// then matches against known file types.
+        /// This function does not read a file. It looks up the MIME type and the file extension
+        /// that the system has for the identifier:
         ///
-        /// - Parameter identifier: A UTI identifier string (e.g. `"public.jpeg"`,
-        ///   `"com.adobe.pdf"`).
-        /// - Returns: The matching `FileType`, or `nil` if no match is found.
+        /// ```swift
+        /// FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
+        /// ```
+        ///
+        /// - Parameter identifier: A uniform type identifier, such as `public.jpeg` or
+        ///   `com.adobe.pdf`.
+        /// - Returns: The file type, or `nil` if the system does not know the identifier or the
+        ///   library does not know the type.
         public static func detect(uti identifier: String) -> FileType? {
             guard let utType = UTType(identifier) else {
                 return nil
@@ -22,15 +27,22 @@
             return detect(utType: utType)
         }
 
-        /// Detect a file type from a `UTType`.
+        /// Returns the file type for a `UTType`.
         ///
-        /// - Parameter utType: A `UTType` value.
-        /// - Returns: The matching `FileType`, or `nil` if no match is found.
+        /// This function does not read a file. It looks up the preferred MIME type of the `UTType`.
+        /// If the library does not know the MIME type, it looks up the preferred file extension:
+        ///
+        /// ```swift
+        /// FileType.detect(utType: .png)?.mime  // "image/png"
+        /// ```
+        ///
+        /// - Parameter utType: The type to look up.
+        /// - Returns: The file type, or `nil` if the library does not know the type.
         public static func detect(utType: UTType) -> FileType? {
             let ext = utType.preferredFilenameExtension
             let mime = utType.preferredMIMEType
 
-            // Try MIME match, preferring the candidate whose extension matches
+            // Several file types can have the same MIME type, so the extension decides between them
             if let mime, let candidates = fileTypesByMIME[mime] {
                 if let ext, let match = candidates.first(where: { $0.ext == ext }) {
                     return match
@@ -39,7 +51,6 @@
                 return candidates.first
             }
 
-            // Fall back to extension-only lookup
             return ext.flatMap(mostGeneralType(withExtension:))
         }
     }

@@ -1,11 +1,16 @@
 import Bytes
 
-/// Finds the type of a document of Apple iWork from the entries of its archive, or `nil` if the
-/// archive is something else.
+/// Returns the type of an Apple iWork document: Keynote, Numbers or Pages.
 ///
-/// The apps write the same kinds of entries, so only a few names say which app made a document.
-func iWorkFormat(
-    _ entries: [ZipEntry],
+/// The three apps use almost the same entries in their archives. Only a few entries show which app
+/// made a document.
+///
+/// - Parameters:
+///   - entries: The entries of the archive.
+///   - archive: The archive.
+/// - Returns: The type, or `nil` if the archive is not an iWork document.
+func iWorkDocumentType(
+    from entries: [ZipEntry],
     in archive: ByteSection
 ) -> Result<FileTypeExtension?, ByteReaderError> {
     guard let mainPart = entries.first(where: { $0.name == "Index/Document.iwa" }) else {
@@ -17,23 +22,30 @@ func iWorkFormat(
     guard entries.contains(where: { $0.name.hasPrefix("Index/Tables/") }) else {
         return .success(.pages)
     }
-    // Each spreadsheet has tables, but a document of Pages can have them too
-    return mainPart.start(upTo: 32, in: archive).map { start in
+    // Every Numbers spreadsheet has tables, but a Pages document can have tables too
+    return mainPart.prefix(32, in: archive).map { start in
         start.map(isPagesDocument) ?? false ? .pages : .numbers
     }
 }
 
-/// Returns `true` for a template of the slides. Each presentation has one or more of them.
+/// Returns a Boolean value that indicates whether an entry is a slide template.
+///
+/// Every Keynote presentation has one or more slide templates.
+///
+/// - Parameter name: The name of the entry.
 private func isTemplateSlide(_ name: String) -> Bool {
-    // Older versions of Keynote use the second name
+    // Older versions of Keynote use the name MasterSlide
     name.hasPrefix("Index/TemplateSlide") || name.hasPrefix("Index/MasterSlide")
 }
 
-/// Returns `true` if the first object in the main part has the type of a Pages document.
+/// Returns a Boolean value that indicates whether the main part belongs to a Pages document.
 ///
-/// The main part is a list of objects, and each has a number for its type. The first object of
-/// Pages has the type 10,000, and the first object of the other apps has the type 1.
+/// The main part is a list of objects, and each object has a number for its type. In a Pages
+/// document, the first object has the type 10,000. In the documents of the other apps, it has the
+/// type 1.
+///
+/// - Parameter start: The first bytes of the main part.
 private func isPagesDocument(_ start: [UInt8]) -> Bool {
-    // The number of the field, and then 10,000 in the form of Protocol Buffers
+    // The field for the type, and then the number 10,000 in the encoding of Protocol Buffers
     start.contains([0x08, 0x90, 0x4E])
 }

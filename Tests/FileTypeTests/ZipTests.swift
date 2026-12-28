@@ -22,23 +22,23 @@ struct ZipTests {
         let entries = try zipEntries(in: section(archive)).get()
 
         #expect(entries.map(\.name) == ["b.txt", "ä/", "a.txt"])
-        #expect(entries.map(\.size) == [5, 0, 3])
-        #expect(entries.map(\.method) == [0, 0, 8])
-        #expect(entries.map(\.headerOffset) == [0, 40, 73])
+        #expect(entries.map(\.uncompressedSize) == [5, 0, 3])
+        #expect(entries.map(\.compressionMethod) == [0, 0, 8])
+        #expect(entries.map(\.localHeaderOffset) == [0, 40, 73])
     }
 
     @Test(
         "a comment does not hide the directory",
         arguments: [
             Data("A comment".utf8),
-            // A record that does not end where the file ends
+            // A record whose comment does not end at the end of the file
             Data([0x50, 0x4B, 0x05, 0x06]) + Data(repeating: 1, count: 18),
             Data((0..<65_535).map { [0x50, 0x4B, 0x05, 0x06][$0 % 4] }),
         ]
     )
     func comments(comment: Data) throws {
         let archive = ZipArchive([.init("a.txt")], comment: comment)
-        // The two reads at the end and the two reads for the entry
+        // The limit permits two reads at the end and two reads for the entry
         let entries = try zipEntries(
             in: section(archive, limit: 65_557 + 3 * ByteReader.minimumCost)
         ).get()
@@ -83,7 +83,7 @@ struct ZipTests {
             found
                 == ZipEvidence(
                     mimeType: "application/epub+zip",
-                    mainPartType: "application/x.document",
+                    mainPartMIMEType: "application/x.document",
                     hasMozillaSignature: true,
                     hasAndroidProgram: true,
                     hasJavaManifest: true,
@@ -93,7 +93,7 @@ struct ZipTests {
         )
     }
 
-    /// The start of the main part of an iWork document, up to the type of its first object.
+    /// Returns the start of the main part of an iWork document, with the type of its first object.
     private static func mainPart(_ type: [UInt8]) -> Data {
         Data([0x00, 0x13, 0x00, 0x00, 0x11, 0x40, 0x0E, 0x08, 0x01, 0x12, 0x0A, 0x08] + type)
     }
@@ -114,7 +114,7 @@ struct ZipTests {
         let mainPart = ZipArchive.Entry("Index/Document.iwa", Self.mainPart(type))
         #expect(FileType.detect(in: ZipArchive(entries + [mainPart]).bytes)?.type == expected)
         #expect(FileType.detect(in: ZipArchive([mainPart] + entries).bytes)?.type == expected)
-        // The other entries alone say nothing
+        // The other entries alone are not evidence
         #expect(FileType.detect(in: ZipArchive(entries).bytes)?.type == .zip)
     }
 
@@ -151,7 +151,7 @@ struct ZipTests {
         let epub = ZipArchive([.init("mimetype", "application/epub+zip"), manifest]).bytes
         #expect(FileType.detect(in: epub)?.type == .epub)
         let directory = try #require(epub.firstRange(of: [0x50, 0x4B, 0x01, 0x02]))
-        // A method that no reader knows, a wrong size, and a wrong offset
+        // An unknown compression method, a wrong size and a wrong offset
         for (field, value) in [(10, 99), (20, 0xFF), (42, 1)] as [(Int, UInt8)] {
             var damaged = epub
             damaged[directory.lowerBound + field] = value
@@ -188,7 +188,7 @@ struct ZipTests {
             (ZipEvidence(mimeType: "application/epub+zip", hasJavaManifest: true), .epub),
             (ZipEvidence(mimeType: "text/plain"), nil),
             (ZipEvidence(mimeType: "text/plain", hasJavaManifest: true), .jar),
-            (ZipEvidence(mainPartType: "application/vnd.ms-visio.drawing"), .vsdx),
+            (ZipEvidence(mainPartMIMEType: "application/vnd.ms-visio.drawing"), .vsdx),
             (
                 ZipEvidence(mimeType: "application/epub+zip", hasMozillaSignature: true), .xpi
             ),
@@ -201,8 +201,8 @@ struct ZipTests {
     @Test("the MIME type inside a document gives its type", arguments: ZipDocument.all)
     func documentTypes(document: ZipDocument) {
         for mimeType in document.mimeTypes {
-            #expect(ZipDocument.type(withMIMEType: mimeType) == document.type.type)
-            #expect(ZipDocument.type(withMIMEType: mimeType.uppercased()) == document.type.type)
+            #expect(ZipDocument.type(withMIMEType: mimeType) == document.fileType.type)
+            #expect(ZipDocument.type(withMIMEType: mimeType.uppercased()) == document.fileType.type)
         }
     }
 

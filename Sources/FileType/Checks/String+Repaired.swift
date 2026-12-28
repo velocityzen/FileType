@@ -1,6 +1,5 @@
 extension String {
-    /// Creates a string from bytes in UTF-8. A replacement character takes the place of bytes that
-    /// are not valid.
+    /// Creates a string from UTF-8 bytes. Invalid bytes become replacement characters.
     init(repairing bytes: RawSpan) {
         self = bytes.withUnsafeBytes { String(decoding: $0, as: UTF8.self) }
     }

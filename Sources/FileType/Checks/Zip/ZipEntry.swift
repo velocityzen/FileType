@@ -1,46 +1,48 @@
 import Bytes
 import Foundation
 
-/// One file in a ZIP archive, as the directory of the archive describes it.
+/// A file in a ZIP archive, as the directory at the end of the archive describes it.
 struct ZipEntry: Equatable {
+    /// The path of the file in the archive, such as `META-INF/MANIFEST.MF`.
     let name: String
-    /// The number of the method that made the bytes shorter.
-    let method: UInt16
-    /// The number of bytes in the archive.
+    /// The code of the compression method. The most common ones are 0 (stored) and 8 (deflate).
+    let compressionMethod: UInt16
+    /// The size of the content in the archive, in bytes.
     let compressedSize: Int
-    /// The number of bytes in the original file.
-    let size: Int
-    /// The offset of the header in front of the bytes.
-    let headerOffset: Int
+    /// The size of the original file, in bytes.
+    let uncompressedSize: Int
+    /// The offset of the local header, which comes before the content of the entry.
+    let localHeaderOffset: Int
 }
 
-/// The limit on the number of entries. An archive with more is a ZIP file without a closer look.
+/// The largest number of entries to read. The type of an archive with more entries is `zip`.
 private let maximumEntryCount = 2_048
 
-/// Reads the directory of a ZIP archive.
+/// Returns the entries of a ZIP archive.
 ///
-/// The directory is at the end of the file, and it has the names of all entries. So this does not
-/// read the entries themselves.
+/// This function reads only the directory at the end of the archive, which lists all entries. It
+/// does not read the content of the entries.
 ///
-/// - Returns: The entries in the order of the directory. The result is
-///   ``ByteReaderError/damaged`` if there is no directory, and
-///   ``ByteReaderError/readLimitExceeded`` if it has too many entries.
+/// - Parameter archive: The archive to read.
+/// - Returns: The entries, in the order of the directory. If the archive has no directory, the
+///   result is the failure ``ByteReaderError/damaged``. If the archive has too many entries, the
+///   result is the failure ``ByteReaderError/readLimitExceeded``.
 func zipEntries(in archive: ByteSection) -> Result<[ZipEntry], ByteReaderError> {
     zipDirectory(in: archive).flatMap { directory in
         guard directory.entryCount <= maximumEntryCount else {
             return .failure(.readLimitExceeded)
         }
-        return unfold(from: (offset: directory.offset, left: directory.entryCount)) { state in
-            state.left == 0
+        return unfold(from: (offset: directory.offset, remaining: directory.entryCount)) { state in
+            state.remaining == 0
                 ? .success(nil)
                 : zipEntry(at: state.offset, in: archive).map { entry, next in
-                    (value: entry, next: (offset: next, left: state.left - 1))
+                    (value: entry, next: (offset: next, remaining: state.remaining - 1))
                 }
         }
     }
 }
 
-/// Reads one entry of the directory, and returns it with the offset of the next one.
+/// Returns the entry at an offset in the directory, and the offset of the next entry.
 private func zipEntry(
     at offset: Int,
     in archive: ByteSection
@@ -54,72 +56,73 @@ private func zipEntry(
                 .map { name in
                     let entry = ZipEntry(
                         name: name,
-                        method: header.method,
+                        compressionMethod: header.compressionMethod,
                         compressedSize: header.compressedSize,
-                        size: header.size,
-                        headerOffset: header.headerOffset
+                        uncompressedSize: header.uncompressedSize,
+                        localHeaderOffset: header.localHeaderOffset
                     )
-                    return (entry, start + header.nameLength + header.restLength)
+                    return (entry, start + header.nameLength + header.trailingLength)
                 }
         }
 }
 
-/// The part of an entry in the directory that has the same size in each entry.
+/// The header of an entry in the directory. The name of the entry comes after it.
 private struct ZipEntryHeader {
-    /// The number of bytes in the header.
+    /// The size of the header, in bytes.
     static let byteCount = 46
 
-    let method: UInt16
+    let compressionMethod: UInt16
     let compressedSize: Int
-    let size: Int
-    /// The number of bytes in the name, which follows the header.
+    let uncompressedSize: Int
+    /// The size of the name, in bytes.
     let nameLength: Int
     /// The number of bytes between the name and the next entry.
-    let restLength: Int
-    let headerOffset: Int
+    let trailingLength: Int
+    let localHeaderOffset: Int
 
-    /// Decodes the header, or returns `nil` if it is cut or has another signature.
+    /// Creates a header from its bytes, or returns `nil` if it is incomplete or has the wrong
+    /// signature.
     init?(_ bytes: RawSpan) {
         guard bytes.integer(UInt32.self, at: 0, order: .littleEndian) == 0x0201_4B50,
-            let method = bytes.integer(UInt16.self, at: 10, order: .littleEndian),
+            let compressionMethod = bytes.integer(UInt16.self, at: 10, order: .littleEndian),
             let compressedSize = bytes.integer(UInt32.self, at: 20, order: .littleEndian),
-            let size = bytes.integer(UInt32.self, at: 24, order: .littleEndian),
+            let uncompressedSize = bytes.integer(UInt32.self, at: 24, order: .littleEndian),
             let nameLength = bytes.integer(UInt16.self, at: 28, order: .littleEndian),
             let extraLength = bytes.integer(UInt16.self, at: 30, order: .littleEndian),
             let commentLength = bytes.integer(UInt16.self, at: 32, order: .littleEndian),
-            let headerOffset = bytes.integer(UInt32.self, at: 42, order: .littleEndian)
+            let localHeaderOffset = bytes.integer(UInt32.self, at: 42, order: .littleEndian)
         else {
             return nil
         }
-        self.method = method
-        // On a device with 32 bits, these can be more than the largest `Int`
+        self.compressionMethod = compressionMethod
+        // On a 32-bit device, these values can be larger than `Int.max`
         self.compressedSize = Int(clamping: compressedSize)
-        self.size = Int(clamping: size)
+        self.uncompressedSize = Int(clamping: uncompressedSize)
         self.nameLength = Int(nameLength)
-        self.restLength = Int(extraLength) + Int(commentLength)
-        self.headerOffset = Int(clamping: headerOffset)
+        self.trailingLength = Int(extraLength) + Int(commentLength)
+        self.localHeaderOffset = Int(clamping: localHeaderOffset)
     }
 }
 
-// MARK: - The record at the end
+// MARK: - End record
 
-/// The place of the directory in a ZIP archive.
+/// The location of the directory in a ZIP archive.
 private struct ZipDirectory {
     let entryCount: Int
     let offset: Int
 }
 
-/// The number of bytes in the record at the end of an archive, without its comment.
+/// The size of the record at the end of an archive, in bytes, without its comment.
 private let endRecordSize = 22
-/// The number of bytes in the longest comment that can follow the record.
+/// The size of the longest comment that can come after the record, in bytes.
 private let maximumCommentLength = 65_535
 
-/// Finds the directory with the record at the end of the archive.
+/// Returns the location of the directory, from the record at the end of an archive.
 ///
-/// This reads the end of the file at most twice. A search for the record in memory costs no more
-/// reads, also if the comment has many false signatures.
+/// This function reads the end of the file one or two times, and then searches for the record in
+/// memory. So a comment that contains many false signatures does not cause more reads.
 private func zipDirectory(in archive: ByteSection) -> Result<ZipDirectory, ByteReaderError> {
-    // Most archives have no comment, and then the record is the last part of the file
+    // Most archives have no comment, so the first read is only for the record
     [endRecordSize, endRecordSize + maximumCommentLength]
         .firstValue { count in
             archive.decode(at: max(0, archive.size - count), upTo: count, ZipDirectory.init(end:))
@@ -128,10 +131,11 @@ private func zipDirectory(in archive: ByteSection) -> Result<ZipDirectory, ByteR
 }
 
 extension ZipDirectory {
-    /// Finds the last record in the end of an archive.
+    /// Creates a location from the last bytes of an archive, or returns `nil` if they contain no
+    /// record.
     ///
-    /// The comment of the archive can contain the signature of a record too. The length of the
-    /// comment is part of the record, so only a record whose comment ends the file is a real one.
+    /// The comment of an archive can also contain the signature of a record. A real record has the
+    /// length of the comment, and the comment ends exactly at the end of the file.
     fileprivate init?(end: RawSpan) {
         for offset in stride(from: end.byteCount - endRecordSize, through: 0, by: -1)
         where end.integer(UInt32.self, at: offset, order: .littleEndian) == 0x0605_4B50 {

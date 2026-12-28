@@ -1,8 +1,8 @@
 import Bytes
 
 extension FileTypeDefinition {
-    /// The definitions for programs, and for the files of an operating system.
-    @ListBuilder<FileTypeDefinition> static var programs: [FileTypeDefinition] {
+    /// Programs, and files that belong to an operating system.
+    @ArrayBuilder<FileTypeDefinition> static var programs: [FileTypeDefinition] {
         FileTypeDefinition(.exe, ext: "exe", mime: "application/x-msdownload") { "MZ" }
         FileTypeDefinition(.elf, ext: "elf", mime: "application/x-elf") { "\u{7F}ELF" }
         FileTypeDefinition(.macho, ext: "macho", mime: "application/x-mach-binary") {
@@ -11,8 +11,8 @@ extension FileTypeDefinition {
                 [0xFE, 0xED, 0xFA, 0xCF]
                 [0xCE, 0xFA, 0xED, 0xFE]
                 [0xCF, 0xFA, 0xED, 0xFE]
-                // Java classes start with the same four bytes. In a program for several processors,
-                // the number of processors follows, and it is small.
+                // A program for several processors. Java classes start with the same four bytes. In
+                // a program, the number of processors follows, and it is small.
                 AllOf {
                     [0xCA, 0xFE, 0xBA, 0xBE]
                     Binary([0x00, 0x00, 0x00], at: 4)
@@ -22,19 +22,19 @@ extension FileTypeDefinition {
         }
         FileTypeDefinition(.class, ext: "class", mime: "application/java-vm") {
             [0xCA, 0xFE, 0xBA, 0xBE]
-            // The version of Java. The first one has the number 45.
+            // The version of Java, which starts at 45
             Binary([0x00], at: 6)
             Byte(45...0xFF, at: 7)
         }
         FileTypeDefinition(.wasm, ext: "wasm", mime: "application/wasm") { "\0asm" }
-        // This library made the MIME type
+        // This MIME type is not registered. It comes from this library.
         FileTypeDefinition(.ali, ext: "alias", mime: "application/x.apple.alias") {
             "book\0\0\0\0mark\0\0\0\0"
         }
         FileTypeDefinition(.dat, ext: "dat", mime: "application/x-ft-windows-registry-hive") {
             "regf"
         }
-        // This library made the MIME type
+        // This MIME type is not registered. It comes from this library.
         FileTypeDefinition(.lnk, ext: "lnk", mime: "application/x.ms.shortcut") {
             [
                 0x4C, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x00,
@@ -54,15 +54,15 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
-    /// An export of the registry of Windows, in the format since Windows 2000.
+    /// An export of the Windows Registry in the format of Windows 2000 and later.
     fileprivate static func registryVersion5(lineBreak: String) -> Signature {
         let title = "Windows Registry Editor Version 5.00" + lineBreak
-        return .bytes([0xFF, 0xFE] + utf16(title, .littleEndian), at: 0)
+        return .bytes([0xFF, 0xFE] + utf16Bytes(of: title, order: .littleEndian), at: 0)
     }
 }
 
-/// Returns the bytes of a text in UTF-16.
-func utf16(_ text: String, _ order: ByteOrder) -> [UInt8] {
+/// Returns a text as UTF-16 bytes, without a byte order mark.
+func utf16Bytes(of text: String, order: ByteOrder) -> [UInt8] {
     text.utf16.flatMap { unit in
         let (high, low) = (UInt8(unit >> 8), UInt8(unit & 0xFF))
         return switch order {

@@ -6,16 +6,19 @@
     @testable import FileType
 
     extension Signature {
-        /// Draws bytes that have the signature.
+        /// Draws bytes that match the signature.
         ///
-        /// - Parameter other: The bytes that the signature does not mention. After their end, such
-        ///   bytes are zero.
+        /// - Parameters:
+        ///   - tc: The test case to draw from.
+        ///   - other: The values for bytes that the signature does not describe. If the array is
+        ///     too short, the other bytes are zero.
         func draw(_ tc: TestCase, over other: [UInt8] = []) throws -> [UInt8] {
             var bytes = other
             try place(in: &bytes, tc)
             return bytes
         }
 
+        /// Writes bytes that match the signature into an array.
         private func place(in bytes: inout [UInt8], _ tc: TestCase) throws {
             switch self {
                 case .bytes(let part, let offset): bytes.place(part, at: offset)
@@ -32,7 +35,7 @@
     }
 
     extension [UInt8] {
-        /// Writes bytes at an offset, and makes the array longer if it ends before them.
+        /// Writes bytes at an offset. If the array is too short, it grows.
         fileprivate mutating func place(_ part: [UInt8], at offset: Int) {
             let missing = offset + part.count - count
             append(contentsOf: repeatElement(0, count: Swift.max(0, missing)))

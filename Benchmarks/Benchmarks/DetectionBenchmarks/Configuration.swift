@@ -1,10 +1,9 @@
 import Benchmark
 
-/// The metrics of all benchmarks: time, instructions, memory, system calls, and the retains and
-/// releases of objects.
+/// The metrics that every benchmark records.
 ///
-/// Each value is for one call of the measured function, except the peak memory. That is the largest
-/// memory of the process while the benchmark ran.
+/// Each value is for one call of the measured function, except the peak memory. The peak memory is
+/// the largest amount of memory that the process used during the benchmark.
 private let detectionMetrics: [BenchmarkMetric] = [
     .wallClock,
     .cpuTotal,
@@ -38,10 +37,10 @@ extension Benchmark.Configuration {
     ///
     /// - Parameters:
     ///   - tags: The tags of the benchmark.
-    ///   - scaling: The number of calls in one sample. The benchmark must run them in a loop over
-    ///     `benchmark.scaledIterations`. Use `.kilo` for calls that take microseconds, so that the
-    ///     measurement itself has little effect. Use `.one` for calls that take about a
-    ///     millisecond or more.
+    ///   - scaling: The number of calls in one sample. The benchmark must make these calls in a
+    ///     loop over `benchmark.scaledIterations`. For calls that take microseconds, use `.kilo`,
+    ///     so that the measurement itself has little effect. For calls that take a millisecond or
+    ///     more, use `.one`.
     static func detection(
         _ tags: [String: String] = [:],
         scaling: BenchmarkScalingFactor = .kilo

@@ -1,10 +1,13 @@
 import Bytes
 
-/// Tells an animated PNG from a still one.
+/// Returns the type of a PNG file, which can be an animated PNG.
 ///
-/// The chunk with the animation is always before the first chunk with pixels. This reads only the
-/// headers of the chunks. It does not need the pixels, so the file can end in the middle of them.
-func pngFormat(_ file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
+/// A PNG file is a list of chunks. In an animated PNG, the chunk `acTL` comes before the first
+/// chunk with pixels, `IDAT`. So the first of these two chunks decides the type.
+///
+/// This function reads only the headers of the chunks. If the file ends in the middle of a chunk,
+/// the function can still find the type.
+func pngType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.chunks(layout: .png, from: 8, canEndEarly: true) { chunk in
         chunk.name == "acTL" || chunk.name == "IDAT"
     }

@@ -1,9 +1,9 @@
 extension FileTypeDefinition {
-    /// The definitions for images, audio and video in an ISO media file, such as HEIC and MP4.
+    /// Images, audio and video in an ISO media file, such as HEIC and MP4.
     ///
-    /// The brand at the start of the file gives the type. The definition for any brand is the last
-    /// one.
-    @ListBuilder<FileTypeDefinition> static var isoMedia: [FileTypeDefinition] {
+    /// These files start with a brand, which is a code of four characters for the format. The brand
+    /// decides the type. The last definition matches any other brand.
+    @ArrayBuilder<FileTypeDefinition> static var isoMedia: [FileTypeDefinition] {
         FileTypeDefinition(.avif, ext: "avif", mime: "image/avif") { .brand("avif", "avis") }
         FileTypeDefinition(.heic, ext: "heic", mime: "image/heic") { .brand("heic", "heix") }
         FileTypeDefinition(.heic, ext: "heic", mime: "image/heic-sequence") {
@@ -14,7 +14,7 @@ extension FileTypeDefinition {
         FileTypeDefinition(.mov, ext: "mov", mime: "video/quicktime") {
             AnyOf {
                 .brand("qt")
-                // An old QuickTime file has no brand, and starts with one of its other parts
+                // An old QuickTime file has no brand. It starts with one of these parts.
                 Text("free", at: 4)
                 Text("mdat", at: 4)
                 Text("moov", at: 4)
@@ -37,12 +37,14 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
-    /// An ISO media file with a brand.
+    /// An ISO media file with a brand that starts with the given text.
     fileprivate static func brand(_ brand: String) -> Signature {
         .text("ftyp" + brand, at: 4)
     }
 
     /// An ISO media file with one of two brands.
+    ///
+    /// Like ``brand(_:)``, this function also accepts the start of a brand.
     fileprivate static func brand(_ first: String, _ second: String) -> Signature {
         .any([.brand(first), .brand(second)])
     }

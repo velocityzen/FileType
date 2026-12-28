@@ -1,7 +1,7 @@
 extension FileTypeDefinition {
-    /// The definitions for video.
-    @ListBuilder<FileTypeDefinition> static var video: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(matroskaHeaderSize), check: matroskaFormat) {
+    /// Video files, except those in an ISO media file or an Ogg file.
+    @ArrayBuilder<FileTypeDefinition> static var video: [FileTypeDefinition] {
+        FileTypeDefinition(reads: .prefix(matroskaHeaderSize), check: matroskaType(of:)) {
             [0x1A, 0x45, 0xDF, 0xA3]
         } types: {
             FileType(type: .webm, ext: "webm", mime: "video/webm")

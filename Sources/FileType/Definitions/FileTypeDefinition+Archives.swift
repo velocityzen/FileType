@@ -1,6 +1,6 @@
 extension FileTypeDefinition {
-    /// The definitions for archives, compressed files, disk images and packages.
-    @ListBuilder<FileTypeDefinition> static var archives: [FileTypeDefinition] {
+    /// Archives, compressed files, disk images and packages.
+    @ArrayBuilder<FileTypeDefinition> static var archives: [FileTypeDefinition] {
         FileTypeDefinition(.gz, ext: "gz", mime: "application/gzip") { [0x1F, 0x8B, 0x08] }
         FileTypeDefinition(.bz2, ext: "bz2", mime: "application/x-bzip2") { "BZh" }
         FileTypeDefinition(.xz, ext: "xz", mime: "application/x-xz") {
@@ -22,7 +22,7 @@ extension FileTypeDefinition {
         }
         FileTypeDefinition(.ar, ext: "ar", mime: "application/x-unix-archive") { "!<arch>" }
         FileTypeDefinition(.arj, ext: "arj", mime: "application/x-arj") { [0x60, 0xEA] }
-        FileTypeDefinition(reads: .fullFile, check: asarFormat) {
+        FileTypeDefinition(reads: .fullFile, check: asarType(of:)) {
             [0x04, 0x00, 0x00, 0x00]
         } types: {
             FileType(type: .asar, ext: "asar", mime: "application/x-asar")
@@ -45,7 +45,7 @@ extension FileTypeDefinition {
                     [0xC7, 0x71]
                     Size(6 ... .max)
                 }
-                // The two newer variants, and then the old one
+                // The two newer variants of the format, and then the old one
                 "070701"
                 "070702"
                 "070707"
@@ -66,10 +66,11 @@ extension FileTypeDefinition {
         }
     }
 
-    /// The definition for the image of a disc. Only the bytes at 32 KB identify it.
-    @ListBuilder<FileTypeDefinition> static var discImages: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(discImagePrefix), check: discImageFormat) {
-            // The start can have anything. A larger size here makes each detection read more.
+    /// Images of optical discs. The bytes that identify them are at an offset of 32 KB.
+    @ArrayBuilder<FileTypeDefinition> static var discImages: [FileTypeDefinition] {
+        FileTypeDefinition(reads: .prefix(discImagePrefixLength), check: discImageType(of:)) {
+            // The start of the file can contain anything, so this signature matches every file that
+            // is not empty. A signature for the bytes at 32 KB makes every detection read that far.
             Size(1 ... .max)
         } types: {
             FileType(type: .iso, ext: "iso", mime: "application/x-iso9660-image")

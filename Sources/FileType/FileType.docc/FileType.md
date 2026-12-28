@@ -1,27 +1,77 @@
 # ``FileType``
 
-Finds the type of a file from its content.
+Detect the type of a file from its content.
 
 ## Overview
 
-``FileType/read(from:matching:)-(URL,_)`` returns the type of the file at a URL, and ``FileType/detect(in:)`` returns the type of bytes in memory. The result has the extension, the MIME type and the MIME group. It is `nil` if the library does not know the type.
+The name of a file does not always tell you what is in it. The extension can be missing or wrong. FileType looks at the bytes of the file, and it knows more than 180 types, such as images, audio, video, documents and archives.
 
-A detection reads only the parts of a file that decide about its type. Most types need the first 4 KB. A ZIP archive also needs its end, and a PDF is searched to its end. So a large file does not take more memory than a small one.
+### Detect the type of a file
 
-A MIME group is the first part of a MIME type, such as `image`. If you know what you want, give one or more groups. The search is faster then, and it never gives a type of another group.
+To detect the type of a file on disk, call ``FileType/read(from:matching:)-(URL,_)``:
 
-On Apple platforms, the library also finds a type from a `UTType` or from its identifier.
+```swift
+import FileType
+
+switch FileType.read(from: url) {
+    case .success(let fileType?): print(fileType.ext, fileType.mime)  // jpg image/jpeg
+    case .success(nil): print("The type is not known")
+    case .failure(let error): print(error.localizedDescription)
+}
+```
+
+If the bytes are already in memory, call ``FileType/detect(in:)``:
+
+```swift
+let fileType = FileType.detect(in: data)
+```
+
+The library reads only the parts of a file that identify its type. Because of this, a large file does not take more memory than a small one.
+
+### Limit the search to some types
+
+If you know what you are looking for, pass one or more MIME groups. A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. The search is then faster, and it returns only types in these groups:
+
+```swift
+let image = FileType.detect(in: data, matching: .image)
+let media = FileType.read(from: url, matching: [.audio, .video])
+```
+
+### Detect a type during a download
+
+You often want to know the type of a file before its download ends. ``FileType/dataRequirement(for:)-(FileTypeExtension)`` tells you how many bytes you need:
+
+```swift
+switch FileType.dataRequirement(for: .mkv) {
+    case .prefix(let count): print("Download \(count) bytes")
+    case .fullFile: print("Download the whole file")
+}
+```
+
+### Read damaged files
+
+If a file is damaged, the result is a type or `nil`. A damaged or hostile file cannot crash your app, and it cannot keep the library busy without end. You get a ``ByteReaderError`` only if the system cannot read the file.
 
 ## Topics
 
-### Core Types
+### Essentials
 
 - ``FileType``
 - ``FileTypeExtension``
-- ``FileTypeMIMEGroup``
-- ``FileTypeDataRequirement``
 
-### Detected File Metadata
+### Detecting the type of a file
+
+- ``FileType/read(from:matching:)-(URL,_)``
+- ``FileType/read(from:matching:)-(FileHandle,_)``
+- ``ByteReaderError``
+
+### Detecting the type of data
+
+- ``FileType/detect(in:)``
+- ``FileType/detect(in:matching:)-(_,FileTypeMIMEGroup)``
+- ``FileType/detect(in:matching:)-(_,[FileTypeMIMEGroup])``
+
+### Inspecting a file type
 
 - ``FileType/type``
 - ``FileType/ext``
@@ -29,33 +79,30 @@ On Apple platforms, the library also finds a type from a `UTType` or from its id
 - ``FileType/mimeGroup``
 - ``FileTypeExtension/canonicalFileExtension``
 
-### Detection
+### Listing the supported types
 
-- ``FileType/read(from:matching:)-(URL,_)``
-- ``FileType/read(from:matching:)-(FileHandle,_)``
-- ``FileType/detect(in:)``
-- ``FileType/detect(in:matching:)-(_,FileTypeMIMEGroup)``
-- ``FileType/detect(in:matching:)-(_,[FileTypeMIMEGroup])``
+- ``FileType/all(for:)-(FileTypeExtension)``
+- ``FileType/all(for:)-(FileTypeMIMEGroup)``
+- ``FileTypeMIMEGroup``
 
-### UTI Detection (Apple Platforms)
+### Looking up a uniform type identifier
 
 - ``FileType/detect(uti:)``
 - ``FileType/detect(utType:)``
 
-### Metadata And Planning
+### Finding out how many bytes you need
 
-- ``FileType/all(for:)-(FileTypeExtension)``
-- ``FileType/all(for:)-(FileTypeMIMEGroup)``
-- ``FileType/minimumPrefixBytes(for:)-(FileTypeExtension)``
-- ``FileType/minimumPrefixBytes(for:)-([FileTypeExtension])``
-- ``FileType/minimumPrefixBytes(for:)-(FileTypeMIMEGroup)``
-- ``FileType/minimumPrefixBytes(for:)-([FileTypeMIMEGroup])``
+- ``FileTypeDataRequirement``
 - ``FileType/dataRequirement(for:)-(FileTypeExtension)``
 - ``FileType/dataRequirement(for:)-([FileTypeExtension])``
 - ``FileType/dataRequirement(for:)-(FileTypeMIMEGroup)``
 - ``FileType/dataRequirement(for:)-([FileTypeMIMEGroup])``
+- ``FileType/minimumPrefixBytes(for:)-(FileTypeExtension)``
+- ``FileType/minimumPrefixBytes(for:)-([FileTypeExtension])``
+- ``FileType/minimumPrefixBytes(for:)-(FileTypeMIMEGroup)``
+- ``FileType/minimumPrefixBytes(for:)-([FileTypeMIMEGroup])``
 
-### Deprecated Functions
+### Deprecated
 
 - ``FileType/detect(contentsOf:)``
 - ``FileType/detect(contentsOf:matching:)-(_,FileTypeMIMEGroup)``
