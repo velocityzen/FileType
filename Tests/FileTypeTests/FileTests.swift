@@ -132,11 +132,11 @@ struct FileTests {
         )
     }
 
-    @Test("the description of an error can follow the path of the file")
-    func descriptionOfAnError() {
+    @Test("an error has a description for the path of the file, and a full sentence")
+    func descriptionsOfAnError() {
         let error = FileTypeReadError(reason: "permission denied", code: .EACCES)
         #expect("photo.jpg: \(error)" == "photo.jpg: it could not be read: permission denied")
-        #expect(error.localizedDescription == error.description)
+        #expect(error.localizedDescription == "The file could not be read: permission denied.")
     }
 
     // MARK: Deprecated functions

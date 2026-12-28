@@ -43,8 +43,12 @@ public struct FileTypeReadError: Error, Sendable, Hashable {
 extension FileTypeReadError: CustomStringConvertible, LocalizedError {
     /// A description that you can put after the path of the file, such as
     /// `it could not be read: permission denied`.
+    ///
+    /// For a full sentence, use `localizedDescription`.
     public var description: String { "it could not be read: \(reason)" }
 
-    /// The same text as ``description``. Foundation uses it for `localizedDescription`.
-    public var errorDescription: String? { description }
+    /// The reason in a full sentence, such as `The file could not be read: permission denied.`
+    ///
+    /// Foundation uses this text for `localizedDescription`.
+    public var errorDescription: String? { "The file could not be read: \(reason)." }
 }
