@@ -279,8 +279,10 @@ struct FileTypeTests {
     @Test(
         "states a prefix that shows also the more exact types",
         arguments: [
-            // AVIF, JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
-            (.mp4, .prefix(16)), (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
+            // The list of compatible brands can show an image
+            (.mp4, .prefix(256)), (.heic, .prefix(256)),
+            // JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
+            (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
             // A streaming manifest is an XML file
             (.xml, .prefix(16_384)),
             // Only the full file excludes a document, a raw image and an Illustrator document
@@ -394,6 +396,43 @@ struct FileTypeTests {
         let data = Data([0, 0, 0, 24]) + Data("ftyp\(brand)".utf8) + Data(count: 12)
         #expect(FileType.detect(in: data, matching: group)?.mimeGroup == group)
         #expect((FileType.detect(in: data, matching: .video) != nil) == (group == .video))
+    }
+
+    @Test(
+        "an image has the type of an image, also if its main brand is not known",
+        arguments: [
+            ("heic", "mif1heic", "image/heic"), ("heix", "mif1heic", "image/heic"),
+            ("heim", "mif1heic", "image/heic"), ("heis", "mif1heic", "image/heic"),
+            ("hevc", "mif1heic", "image/heic-sequence"),
+            ("hevx", "mif1heic", "image/heic-sequence"),
+            ("hevm", "mif1heic", "image/heic-sequence"),
+            ("hevs", "mif1heic", "image/heic-sequence"),
+            ("mif1", "mif1heic", "image/heif"), ("msf1", "mif1heic", "image/heif-sequence"),
+            ("miaf", "mif1avif", "image/avif"), ("miaf", "mif1miaf", "image/heif"),
+            ("1234", "mif1heic", "image/heif"), ("1234", "isomhevs", "image/heif"),
+            ("1234", "msf1avis", "image/avif"),
+            // A video can also contain an image
+            ("isom", "mif1heic", "video/mp4"), ("mp42", "mif1avif", "video/mp4"),
+            ("dash", "mif1heic", "video/mp4"), ("M4V ", "mif1heic", "video/x-m4v"),
+            ("qt  ", "mif1heic", "video/quicktime"), ("1234", "isommp42", "video/mp4"),
+            ("1234", "", "video/mp4"),
+        ]
+    )
+    func detectsImagesByCompatibleBrands(brand: String, compatible: String, mime: String) {
+        let header = Data("ftyp\(brand)\0\0\0\0\(compatible)".utf8)
+        // The bytes after the list look like a brand, but they are not a part of it
+        let data = Data([0, 0, 0, UInt8(header.count + 4)]) + header + Data("avif".utf8)
+        #expect(FileType.detect(in: data)?.mime == mime)
+    }
+
+    @Test(
+        "a damaged list of brands does not stop the search",
+        arguments: [0, 1, 17, .max] as [UInt32]
+    )
+    func detectsVideosWithADamagedListOfBrands(size: UInt32) {
+        let data =
+            withUnsafeBytes(of: size.bigEndian) { Data($0) } + Data("ftyp1234\0\0\0\0iso".utf8)
+        #expect(FileType.detect(in: data)?.type == .mp4)
     }
 
     @Test("an old QuickTime file can start with unused space", arguments: ["free", "skip", "wide"])
