@@ -221,7 +221,11 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case mie
     /// Motion JPEG 2000 video.
     case mj2
+    /// Matroska audio.
+    case mka
     /// Matroska video.
+    ///
+    /// Matroska files without a video track also have this type if they have no audio track.
     case mkv
     /// A Mobipocket book.
     case mobi

@@ -30,7 +30,7 @@ extension FileType {
     /// Use this function if you download a file and want to know its type early:
     ///
     /// ```swift
-    /// switch FileType.dataRequirement(for: .mkv) {
+    /// switch FileType.dataRequirement(for: .webm) {
     ///     case .prefix(let count): print("Download \(count) bytes")
     ///     case .fullFile: print("Download the whole file")
     /// }

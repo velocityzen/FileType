@@ -30,7 +30,7 @@ struct FileExtensionTests {
         arguments: [
             (.image, "jpg jpeg jpe png webp heic heif hif avif tif tiff"),
             (.image, "dng cr2 cr3 nef arw pef orf rw2 raf"),
-            (.audio, "mp3 flac ogg oga opus wav aif aiff aifc m4a m4b m4p ape wv wma"),
+            (.audio, "mp3 flac ogg oga opus wav aif aiff aifc m4a m4b m4p ape wv wma mka"),
             (.video, "mp4 m4v mov mkv webm avi wmv f4v f4p"),
         ] as [(FileTypeMIMEGroup, String)]
     )
@@ -63,9 +63,8 @@ struct FileExtensionTests {
     #if os(macOS)
         /// The extensions of media files that macOS puts in another group.
         ///
-        /// Audio for Adobe Flash Player has the same system type as its video. The library does not
-        /// see the difference between Matroska audio and Matroska video.
-        private static let exceptions: Set = ["f4a", "f4b", "mka"]
+        /// Audio for Adobe Flash Player has the same system type as its video.
+        private static let exceptions: Set = ["f4a", "f4b"]
 
         @Test("macOS puts the extensions of media files in the same groups")
         func agreesWithMacOS() {

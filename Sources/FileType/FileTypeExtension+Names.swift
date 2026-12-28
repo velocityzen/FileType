@@ -44,7 +44,7 @@ extension FileTypeExtension {
             case .wma: ["asf"]
 
             // Video
-            case .mkv: ["mka", "mks", "mk3d"]
+            case .mkv: ["mks", "mk3d"]
             case .mov: ["qt"]
             case .mp4: ["m4v", "mpg4"]
             case .mpg: ["mpeg", "mpe", "m1v", "m2v", "m2p", "vob"]

@@ -79,7 +79,7 @@ The library reads only the parts of a file that identify its type. Because of th
 | Text files that start like XML or like an M3U playlist | The first 16 KB |
 | ZIP archives, and types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | The start, the list of entries at the end, and a small part of at most three entries |
 | PDF | The file from its start, in parts of 64 KB to 1 MB, until the library finds the text that identifies an Adobe Illustrator document |
-| PNG, TIFF, ASF and asar | The start, and the headers that the start points to |
+| PNG, TIFF, ASF, Matroska and asar | The start, and the headers that the start points to |
 | Apple disk images | The start, and the last 512 bytes |
 | ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
 
@@ -90,7 +90,7 @@ The library searches only the first 1 GB of a PDF file. If the text of an Adobe 
 If you download a file, you often want to know its type before the download ends. `FileType.dataRequirement(for:)` tells you how many bytes you need:
 
 ```swift
-switch FileType.dataRequirement(for: .mkv) {
+switch FileType.dataRequirement(for: .webm) {
     case .prefix(let count): print("Download \(count) bytes")
     case .fullFile: print("Download the whole file")
 }
@@ -158,10 +158,11 @@ The parameter `matching:` is optional.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG, ASF and the groups `image`, `audio` and `video`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG, ASF, MKV and the groups `image`, `audio` and `video`. The prefix is longer for WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
 - If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
+- If your code looks for audio in files of the type `mkv`, look for `mka`. A Matroska file with audio and without video now has this type.
 - If your code looks for videos, it does not find `m4p` files any more. They are protected music, and their MIME type is now `audio/mp4`.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
@@ -267,7 +268,8 @@ The parameter `matching:` is optional.
 - [`mid`](https://en.wikipedia.org/wiki/MIDI) - MIDI file
 - [`mie`](https://en.wikipedia.org/wiki/Sidecar_file) - Meta Information Encapsulation (MIE) file
 - [`mj2`](https://en.wikipedia.org/wiki/Motion_JPEG_2000) - Motion JPEG 2000 video
-- [`mkv`](https://en.wikipedia.org/wiki/Matroska) - Matroska video
+- [`mka`](https://en.wikipedia.org/wiki/Matroska) - Matroska audio
+- [`mkv`](https://en.wikipedia.org/wiki/Matroska) - Matroska video, or a Matroska file without audio and video
 - [`mobi`](https://en.wikipedia.org/wiki/Mobipocket) - Mobipocket book
 - [`mov`](https://en.wikipedia.org/wiki/QuickTime_File_Format) - QuickTime movie
 - [`mp1`](https://en.wikipedia.org/wiki/MPEG-1_Audio_Layer_I) - MPEG Audio Layer I (MP1) audio

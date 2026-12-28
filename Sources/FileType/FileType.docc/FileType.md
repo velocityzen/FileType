@@ -42,7 +42,7 @@ let media = FileType.read(from: url, matching: [.audio, .video])
 You often want to know the type of a file before its download ends. ``FileType/dataRequirement(for:)-(FileTypeExtension)`` tells you how many bytes you need:
 
 ```swift
-switch FileType.dataRequirement(for: .mkv) {
+switch FileType.dataRequirement(for: .webm) {
     case .prefix(let count): print("Download \(count) bytes")
     case .fullFile: print("Download the whole file")
 }

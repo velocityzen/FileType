@@ -53,6 +53,11 @@ extension LateFile {
             bytes: matroska("matroska")
         ),
         LateFile(
+            testDescription: "MKA with its tracks after a long element",
+            type: .mka,
+            bytes: MatroskaElement.file([.void(count: 5_000), .tracks([.audio])])
+        ),
+        LateFile(
             testDescription: "MPD with a character that byte 1,024 cuts",
             type: .mpd,
             bytes: manifest(cutAt: 1_024)
