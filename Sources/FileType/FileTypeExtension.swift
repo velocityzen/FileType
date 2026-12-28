@@ -2,7 +2,8 @@
 ///
 /// Most cases have the name of the usual file extension, such as ``jpg``. A few have another name,
 /// often because a Swift name cannot start with a digit. For example, the case for `7z` files is
-/// ``sevenz``. To get the file extension, use ``canonicalFileExtension``.
+/// ``sevenz``. To get the file extension, use ``canonicalFileExtension``. To get all usual
+/// extensions of the type, use ``fileExtensions``.
 ///
 /// You can use a case to look up more information:
 ///

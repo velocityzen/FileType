@@ -78,12 +78,17 @@ If a file is damaged, the result is a type or `nil`. A damaged or hostile file c
 - ``FileType/mime``
 - ``FileType/mimeGroup``
 - ``FileTypeExtension/canonicalFileExtension``
+- ``FileTypeExtension/fileExtensions``
 
 ### Listing the supported types
 
 - ``FileType/all(for:)-(FileTypeExtension)``
 - ``FileType/all(for:)-(FileTypeMIMEGroup)``
 - ``FileTypeMIMEGroup``
+
+### Looking up a file extension
+
+- ``FileType/all(forFileExtension:)``
 
 ### Looking up a uniform type identifier
 

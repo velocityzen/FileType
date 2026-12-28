@@ -146,7 +146,9 @@ FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
 | `FileType.dataRequirement(for:)` | The part of a file that is necessary to detect a type or a MIME group |
 | `FileType.minimumPrefixBytes(for:)` | The number of bytes at the start of a file that can rule out a type or a MIME group |
 | `FileType.mimeGroup` | The MIME group of a file type |
+| `FileType.all(forFileExtension:)` | The file types that a file extension can mean, for example to choose files before you open them |
 | `FileTypeExtension.canonicalFileExtension` | The usual file extension of a type |
+| `FileTypeExtension.fileExtensions` | All usual file extensions of a type, such as `jpg`, `jpeg`, `jpe` and `jfif` |
 
 The parameter `matching:` is optional.
 
