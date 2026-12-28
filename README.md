@@ -153,19 +153,28 @@ FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
 
 The parameter `matching:` is optional.
 
+## Update from version 3.0.0
+
+Some files now have another type. The [release notes](release.md) list all changes.
+
+- If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
+- If your code looks for audio in files of the type `mkv`, look for `mka`. A Matroska file with audio and without video now has this type.
+- If your code looks for videos, it does not find `m4p` files any more. They are protected music, and their MIME type is now `audio/mp4`.
+- If your code looks for images, prepare it for the type `svg`. An SVG image is a text file, and the image functions of the system cannot read it. In version 3.0.0, it had the type `xml` or no type.
+- If your code looks for the type `tif`, also look for `pef`. A raw image from a Pentax camera now has this type.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now also `.fullFile` for ASF, MKV, NEF, bzip2, XZ and the groups `audio` and `video`. The prefix is longer for MP3, MP4, HEIC, AVIF, SWF, ICO and CUR.
+
 ## Migrate from version 2
+
+These changes come with version 3.0.0. After them, also read the section about the update from version 3.0.0.
 
 - Replace `detect(contentsOf:)` and `detect(using:)` with `read(from:)`. The old functions still work, but they are deprecated. They throw the error that `read(from:)` returns.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG, ASF, MKV and the groups `image`, `audio` and `video`. The prefix is longer for WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, TIFF, PDF, ZIP, DMG and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
-- If your code looks for images, prepare it for the type `svg`. An SVG image is a text file, and the image functions of the system cannot read it. In version 2, it had the type `xml` or no type.
-- If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
-- If your code looks for audio in files of the type `mkv`, look for `mka`. A Matroska file with audio and without video now has this type.
-- If your code looks for videos, it does not find `m4p` files any more. They are protected music, and their MIME type is now `audio/mp4`.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types

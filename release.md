@@ -1,3 +1,89 @@
+# FileType 3.1.0
+
+*Changes since 3.0.0*
+
+This version knows five more file types, and it can tell you which types a file extension can mean. It also corrects the type of many files. No function is gone, but some files now have another type. If your code compares types, read the next section.
+
+## Changed Results
+
+| Files | Version 3.0.0 | Version 3.1.0 |
+| --- | --- | --- |
+| Windows Media audio | `asf` | `wma` |
+| Windows Media video | `asf` | `wmv` |
+| Matroska files with audio and without video | `mkv` | `mka` |
+| SVG images | `xml` or `nil` | `svg` |
+| Raw images from Pentax cameras | `tif` | `pef` |
+| Protected music from the iTunes Store (`m4p`) | MIME type `video/mp4` | MIME type `audio/mp4` |
+
+- If your code looks for `asf`, also look for `wma` and `wmv`. An ASF file without a known audio or video stream still has the type `asf`.
+- If your code looks for audio in files of the type `mkv`, look for `mka`.
+- If your code looks for the group `video`, it does not find `m4p` files any more. They are now in the group `audio`.
+- If your code looks for the group `image`, it now also finds SVG images. An SVG image is a text file, and the image functions of the system cannot read it.
+- `localizedDescription` of a `FileTypeReadError` is now a full sentence, such as "The file could not be read: permission denied." The property `description` stays the same.
+
+If you use `dataRequirement(for:)` to stop a download early, some types now need more of the file:
+
+- ASF, MKV, NEF, bzip2, XZ and the groups `audio` and `video` now need the full file. The new types WMA, WMV, MKA and PEF also need it.
+- MP3 needs the first 4,096 bytes after its ID3 header.
+- MP4, HEIC and AVIF need the first 256 bytes.
+- SVG needs the first 16 KB.
+- SWF needs the first 14 bytes. ICO and CUR need the first 6 bytes.
+
+`minimumPrefixBytes(for:)` also has new values. For the group `image`, the result is now 16,384.
+
+## New Features
+
+FileType detects five new types:
+
+| Type | Extension | MIME type |
+| --- | --- | --- |
+| Matroska audio | `mka` | `audio/x-matroska` |
+| Raw image from a Pentax camera | `pef` | `image/x-pentax-pef` |
+| SVG image | `svg` | `image/svg+xml` |
+| Windows Media audio | `wma` | `audio/x-ms-wma` |
+| Windows Media video | `wmv` | `video/x-ms-wmv` |
+
+You can now find the types that a file extension can mean. This works on all systems, and it does not read a file:
+
+```swift
+FileType.all(forFileExtension: "jpeg").map(\.type)  // [.jpg]
+FileTypeExtension.jpg.fileExtensions  // ["jpg", "jpeg", "jpe", "jfif"]
+```
+
+One extension can have several types. For example, `ogg` can mean `ogg`, `oga`, `opus` or `spx`.
+
+## Improvements
+
+- A search in several MIME groups is much faster. A search for images, audio and video in memory takes less than 1 µs. Before, it took 26 µs.
+- The package is smaller to check out. The test samples now have 31 MB, not 105 MB.
+
+## Fixes
+
+Crashes:
+
+- If you pass a closed `FileHandle` to `FileType.read(from:)`, the result is now a failure with the code `EBADF`. Before, the process stopped.
+
+Files that had no type, or a type that was too general:
+
+- Apple disk images with any compression, or without compression, are now `dmg`. Before, only some images with zlib compression had this type. The others were `bz2`, `xz` or `nil`.
+- WAV files of more than 4 GB, which start with `RF64` or `BW64`, are now `wav`.
+- ORF images from more Olympus cameras, and NEF images from more Nikon cameras, now have their type.
+- A big-endian DNG is now `dng`. Before, it was `tif`.
+- Visio templates and stencils are now `vsdx`. Before, they were `zip`.
+- Office files and 3MF models that use single quotes in their list of content types now have their type. Before, they were `zip`.
+- Fonts for Apple systems with the version `true` are now `ttf`, and Flash files with LZMA compression are now `swf`.
+- PCAP files with times in nanoseconds are now `pcap`, and BigTIFF images are now `tif`.
+- A QuickTime file that starts with a `skip` box is now `mov`.
+- An MP3 file with extra bytes after its ID3 header is now `mp3`. A file on disk that ends inside its ID3 header is also `mp3`.
+- A PNG with a damaged chunk before its pixels is now `png`.
+
+Files that had a wrong type:
+
+- Resource files of the classic Mac OS (`.rsrc` and `.dfont`) are no longer `ico`.
+- A TIFF image with a tag for printers is `arw` only if it comes from a Sony camera.
+- A HEIF or AVIF image with a less common brand is no longer `mp4`.
+- An MPD manifest with a long document type declaration is no longer `xml`.
+
 # FileType 3.0.0
 
 *Changes since 2.2.1*
