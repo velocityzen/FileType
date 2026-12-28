@@ -161,6 +161,7 @@ The parameter `matching:` is optional.
 - If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG, ASF, MKV and the groups `image`, `audio` and `video`. The prefix is longer for WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
+- If your code looks for images, prepare it for the type `svg`. An SVG image is a text file, and the image functions of the system cannot read it. In version 2, it had the type `xml` or no type.
 - If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
 - If your code looks for audio in files of the type `mkv`, look for `mka`. A Matroska file with audio and without video now has this type.
 - If your code looks for videos, it does not find `m4p` files any more. They are protected music, and their MIME type is now `audio/mp4`.
@@ -331,6 +332,7 @@ The parameter `matching:` is optional.
 - [`spx`](https://en.wikipedia.org/wiki/Ogg) - Speex audio in an Ogg file
 - [`sqlite`](https://www.sqlite.org/fileformat2.html) - SQLite database
 - [`stl`](<https://en.wikipedia.org/wiki/STL_(file_format)>) - STL 3D model, only in its text form
+- [`svg`](https://en.wikipedia.org/wiki/SVG) - Scalable Vector Graphics (SVG) image
 - [`swf`](https://en.wikipedia.org/wiki/SWF) - Adobe Flash (SWF) animation
 - [`tar`](<https://en.wikipedia.org/wiki/Tar_(computing)#File_format>) - Tar archive
 - [`tif`](https://en.wikipedia.org/wiki/Tagged_Image_File_Format) - Tagged Image File Format (TIFF) image ([image details](https://freewebptojpg.com/mime/image/tiff))

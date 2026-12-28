@@ -86,6 +86,7 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture2.xlsx", expectedType: .xlsx),
     DetectionCase(fixtureName: "fixture2.eps", expectedType: .eps),
     DetectionCase(fixtureName: "fixture-utf8-bom.xml", expectedType: .xml),
+    DetectionCase(fixtureName: "fixture-entities.svg", expectedType: .svg),
     DetectionCase(fixtureName: "fixture-utf16-be-bom.xml", expectedType: .xml),
     DetectionCase(fixtureName: "fixture-utf16-le-bom.xml", expectedType: .xml),
     DetectionCase(fixtureName: "fixture-raw.mts", expectedType: .mts),
@@ -283,7 +284,7 @@ struct FileTypeTests {
             // JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
             (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
             // A streaming manifest is an XML file
-            (.xml, .prefix(16_384)),
+            (.xml, .prefix(16_384)), (.svg, .prefix(16_384)),
             // Only the full file excludes a document, a raw image and an Illustrator document
             (.zip, .fullFile), (.tif, .fullFile), (.pdf, .fullFile),
             // Any bytes can come before these types, so they are not related to other types
@@ -567,6 +568,7 @@ struct FileTypeTests {
             #expect(FileType.detect(utType: .pdf)?.type == .pdf)
             #expect(FileType.detect(utType: .png)?.type == .png)
             #expect(FileType.detect(utType: .gif)?.type == .gif)
+            #expect(FileType.detect(utType: .svg)?.type == .svg)
             #expect(FileType.detect(utType: .mp3)?.type == .mp3)
             #expect(FileType.detect(utType: .mpeg4Movie)?.type == .mp4)
             #expect(FileType.detect(uti: "com.microsoft.windows-media-wma")?.type == .wma)
@@ -691,8 +693,9 @@ struct FileTypeTests {
         #expect(FileType.detect(in: image.dropLast()) == nil)
         #expect(FileType.detect(in: Data([0]) + image) == nil)
         #expect(FileType.dataRequirement(for: .iso) == .prefix(image.count))
-        // The other types do not need these bytes
-        #expect(FileType.minimumPrefixBytes(for: .image) < 4_096)
+        // The other types do not need these bytes. An SVG image needs the most in its group.
+        #expect(FileType.minimumPrefixBytes(for: .image) == 16_384)
+        #expect(FileType.minimumPrefixBytes(for: .png) < 4_096)
         #expect(FileTypeDefinition.longestSignatureLength < 4_096)
     }
 

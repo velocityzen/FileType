@@ -114,15 +114,27 @@ struct CheckTests {
 
     // MARK: Text formats
 
-    private static let manifests: [(String, FileTypeExtension)] = [
+    private static let textFiles: [(String, FileTypeExtension)] = [
         ("<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\"/>", .mpd),
         ("\n <?xml version=\"1.0\"?>\n<!-- a <MPX> --><!DOCTYPE MPD>\n<dash:MPD>", .mpd),
         ("<SmoothStreamingMedia MajorVersion=\"2\">", .ism),
         ("#EXTM3U\r\n#EXT-X-VERSION:3\r\n", .m3u),
         ("#extm3u\n#ext-x-version:3\n", .m3u),
+        ("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", .svg),
+        ("\n<!-- it's an <html> --><s:svg>", .svg), ("<svg>", .svg),
+        (
+            "<?xml version=\"1.0\"?>\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" 'x'><svg>",
+            .svg
+        ),
+        // A declaration can contain other declarations, and each kind of text can contain marks
+        ("<!DOCTYPE svg [ <!ENTITY a \"]>'\"> <!ENTITY b '\">'> ]><svg>", .svg),
+        ("<!DOCTYPE svg [ <!-- it's > <x> --> <?a \"> ?> <!ENTITY a 'b'>]> <svg>", .svg),
+        // The mark at the start of a comment is not a part of its end
+        ("<!-->--><svg>", .svg), ("<!DOCTYPE svg [<!-->\"-->]><svg>", .svg),
+        ("<!DOCTYPE MPD [<!ENTITY a \"b\">]><MPD>", .mpd),
     ]
 
-    @Test("a manifest is recognized in each encoding", arguments: manifests)
+    @Test("a text file is recognized in each encoding", arguments: textFiles)
     func encodings(text: String, expected: FileTypeExtension) {
         let little = Data(utf16Bytes(of: text, order: .littleEndian)),
             big = Data(utf16Bytes(of: text, order: .bigEndian))
@@ -135,30 +147,33 @@ struct CheckTests {
     }
 
     @Test(
-        "other text is no manifest",
+        "other text has no type",
         arguments: [
             "", " ", "<", "<?xml", "<!-- MPD", "<MPDX>", "<a><MPD>", "MPD", "#EXTM3U",
-            "#EXTM3U\n#EXTINF:1,a\na.mp3", " x #EXTM3U #EXT-X-",
+            "#EXTM3U\n#EXTINF:1,a\na.mp3", " x #EXTM3U #EXT-X-", "<svgs>", "<SVG>", "<!-- <svg>",
+            "<!DOCTYPE html><html><svg>", "<!DOCTYPE svg>", "<!DOCTYPE svg [<!ENTITY a 'b'> <svg>",
+            "<!x:svg", "<?x:svg", "<!--x:svg", "<!DOCTYPE svg \"> <svg>",
+            "<!DOCTYPE svg [<!-- ]><svg>",
         ]
     )
     func otherText(text: String) {
         let bytes = Data(text.utf8)
-        #expect(manifestType(of: ByteSection(ByteReader(bytes))) == .success(nil))
+        #expect(textFileType(of: ByteSection(ByteReader(bytes))) == .success(nil))
     }
 
     @Test("a character that the end of the start cuts is no error", arguments: 0...3)
     func cutCharacter(offset: Int) {
         // The comment ends after the start that a detection reads, so the element is before it
         let start = "<MPD><!--"
-        let padding = String(repeating: " ", count: manifestStartSize - start.count - offset)
+        let padding = String(repeating: " ", count: textFileStartSize - start.count - offset)
         let text = start + padding + "😀 --></MPD>"
         #expect(FileType.detect(in: Data(text.utf8))?.type == .mpd)
     }
 
     @Test("many comments in a manifest do not use up the stack")
     func manyComments() {
-        let text = String(repeating: "<!>", count: manifestStartSize / 3)
-        #expect(manifestType(of: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
+        let text = String(repeating: "<!>", count: textFileStartSize / 3)
+        #expect(textFileType(of: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
     }
 
     // MARK: Files that start like another type

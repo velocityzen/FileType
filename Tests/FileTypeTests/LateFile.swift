@@ -63,6 +63,11 @@ extension LateFile {
             bytes: manifest(cutAt: 1_024)
         ),
         LateFile(
+            testDescription: "SVG with its first element after a long comment",
+            type: .svg,
+            bytes: Data("<!-- \(String(repeating: "a", count: 5_000)) --><svg/>".utf8)
+        ),
+        LateFile(
             testDescription: "WMA with its stream after a long object",
             type: .wma,
             bytes: ASFObject.file([.other(count: 2_000), .audioStream])

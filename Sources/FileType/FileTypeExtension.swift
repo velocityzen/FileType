@@ -359,6 +359,8 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     ///
     /// The library detects only the text form.
     case stl
+    /// A Scalable Vector Graphics (SVG) image.
+    case svg
     /// An Adobe Flash (SWF) animation.
     case swf
     /// A tar archive.

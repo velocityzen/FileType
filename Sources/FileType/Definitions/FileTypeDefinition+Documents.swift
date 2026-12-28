@@ -45,12 +45,13 @@ extension FileTypeDefinition {
 
     /// Text files for a special purpose, such as subtitles, contacts and lists of video streams.
     @ArrayBuilder<FileTypeDefinition> static var textFiles: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(manifestStartSize), check: manifestType(of:)) {
+        FileTypeDefinition(reads: .prefix(textFileStartSize), check: textFileType(of:)) {
             .textFile
         } types: {
             FileType(type: .m3u, ext: "m3u", mime: "application/vnd.apple.mpegurl")
             FileType(type: .mpd, ext: "mpd", mime: "video/vnd.mpeg.dash.mpd")
             FileType(type: .ism, ext: "ism", mime: "application/vnd.ms-sstr+xml")
+            FileType(type: .svg, ext: "svg", mime: "image/svg+xml")
         }
         FileTypeDefinition(.vtt, ext: "vtt", mime: "text/vtt") {
             AnyOf {

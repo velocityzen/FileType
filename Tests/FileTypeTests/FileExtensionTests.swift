@@ -29,7 +29,7 @@ struct FileExtensionTests {
         "the extensions of media files give types of the correct group",
         arguments: [
             (.image, "jpg jpeg jpe png webp heic heif hif avif tif tiff"),
-            (.image, "dng cr2 cr3 nef arw pef orf rw2 raf"),
+            (.image, "dng cr2 cr3 nef arw pef orf rw2 raf svg"),
             (.audio, "mp3 flac ogg oga opus wav aif aiff aifc m4a m4b m4p ape wv wma mka"),
             (.video, "mp4 m4v mov mkv webm avi wmv f4v f4p"),
         ] as [(FileTypeMIMEGroup, String)]
