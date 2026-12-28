@@ -24,8 +24,12 @@
                     .array(of: .int(in: 0...7), count: 1...3),
                     named: "kinds of parts"
                 )
+                let iWorkParts = try tc.draw(
+                    .element(of: IWorkPart.documents),
+                    named: "parts of iWork documents"
+                )
                 let parts = try tc.draw(
-                    .array(of: Self.part(of: kinds), count: 0...12),
+                    .array(of: Self.part(of: kinds, iWorkParts: iWorkParts), count: 0...12),
                     named: "parts"
                 )
                 let comment = try tc.draw(Self.comment, named: "comment")
@@ -52,6 +56,12 @@
         /// One entry of an iWork document.
         enum IWorkPart: CaseIterable, Sendable {
             case mainPart, mainPartOfPages, slide, oldSlide, table
+
+            /// The parts of a Numbers document, of a Pages document, and of all documents.
+            ///
+            /// One slide is enough for a Keynote document, so the other two types are rare without
+            /// their own lists.
+            static let documents = [[mainPart, table], [mainPartOfPages, table], allCases]
         }
 
         private static func expected(_ parts: [Part]) -> (event: String, FileTypeExtension) {
@@ -85,7 +95,7 @@
             }
         }
 
-        private static func part(of kinds: [Int]) -> Gen<Part> {
+        private static func part(of kinds: [Int], iWorkParts: [IWorkPart]) -> Gen<Part> {
             Gen { tc in
                 switch try tc.draw(.element(of: kinds)) {
                     case 0: .other(try tc.draw(otherName), try tc.draw(.bytes(count: 0...30)))
@@ -110,7 +120,7 @@
                             try tc.draw(.optional(.element(of: documentTypes))),
                             isDeflated: try tc.draw(.bool())
                         )
-                    case 6: .iWork(try tc.draw(.element(of: IWorkPart.allCases)))
+                    case 6: .iWork(try tc.draw(.element(of: iWorkParts)))
                     default: .mozillaSignature
                 }
             }
