@@ -2,23 +2,40 @@ import Bytes
 
 /// A description of a file type: its file extension, its MIME type and how to recognize it.
 ///
-/// A definition recognizes a file in one step or in two:
+/// A definition has one of three forms:
 ///
-/// 1. The ``signature`` looks at the first bytes of the file. For most types, this is enough.
-/// 2. A ``Check`` reads more of the file. Such a definition can find several types that start with
-///    the same bytes. For example, a ZIP archive can be a Word document or an Android app.
+/// - A signature. For most types, the first bytes of the file are enough:
+///
+///   ```swift
+///   FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") { "GIF" }
+///   ```
+///
+/// - A signature and a ``Check``, which reads more of the file. Use this form if files of other types
+///   can have the same signature:
+///
+///   ```swift
+///   FileTypeDefinition(.asar, ext: "asar", mime: "application/x-asar", check: .asarHeader) {
+///       [0x04, 0x00, 0x00, 0x00]
+///   }
+///   ```
+///
+/// - A ``FileFormat`` that several types share. Each line gives some kinds of files their type. A
+///   file can have several kinds, and then the first line decides:
+///
+///   ```swift
+///   FileTypeDefinition(ASF.self) {
+///       Kind(.video) { FileType(type: .wmv, ext: "wmv", mime: "video/x-ms-wmv") }
+///       Kind(.audio) { FileType(type: .wma, ext: "wma", mime: "audio/x-ms-wma") }
+///   }
+///   ```
 ///
 /// To add a file type, add a case to ``FileTypeExtension``. Then add a definition to one of the
-/// lists in this folder, such as ``images``:
-///
-/// ```swift
-/// FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") { "GIF" }
-/// ```
+/// lists in this folder, such as ``images``, or a line to the definition of its format.
 ///
 /// The first definition that matches a file decides its type, so the order is important. See
 /// ``all``.
 struct FileTypeDefinition: Sendable {
-    /// The file types that the definition can find.
+    /// The file types that the definition can find. A type can occur more than once.
     let types: [FileType]
     /// The condition that the first bytes of a file must meet.
     let signature: Signature
@@ -29,30 +46,30 @@ struct FileTypeDefinition: Sendable {
     private enum Decision {
         /// The signature is enough. The definition has only one type.
         case signature
-        /// A check reads more of the file and picks one of the types.
-        case check(reads: FileTypeDataRequirement, Check)
+        /// A function reads more of the file and returns its type, or `nil` if the definition does
+        /// not match.
+        case content(
+            reads: FileTypeDataRequirement,
+            @Sendable (ByteSection) -> Result<FileType?, ByteReaderError>
+        )
     }
 
-    /// A function that reads a file and returns its type, or `nil` if it does not recognize it.
-    ///
-    /// A check can use offsets from the file without a test. A read outside the file fails with
-    /// ``ByteReaderError/damaged``, and then the definition does not match.
-    typealias Check = @Sendable (ByteSection) -> Result<FileTypeExtension?, ByteReaderError>
-
-    /// Creates a definition for a type that the signature alone identifies.
+    /// Creates a definition for a type.
     ///
     /// - Parameters:
     ///   - type: The type to define.
     ///   - ext: The usual file extension, without a dot.
     ///   - mime: The MIME type.
+    ///   - check: A test for the files with the signature, or `nil` if the signature is enough.
     ///   - signature: The parts of the signature. A file must have all of them.
     init(
         _ type: FileTypeExtension,
         ext: String,
         mime: String,
+        check: Check? = nil,
         @ArrayBuilder<Signature> signature: () -> [Signature]
     ) {
-        self.init(FileType(type: type, ext: ext, mime: mime), signature: signature)
+        self.init(FileType(type: type, ext: ext, mime: mime), check: check, signature: signature)
     }
 
     /// Creates a definition for an existing file type.
@@ -61,41 +78,71 @@ struct FileTypeDefinition: Sendable {
     ///
     /// - Parameters:
     ///   - type: The file type to define.
+    ///   - check: A test for the files with the signature, or `nil` if the signature is enough.
     ///   - signature: The parts of the signature. A file must have all of them.
-    init(_ type: FileType, @ArrayBuilder<Signature> signature: () -> [Signature]) {
-        self.init(types: [type], parts: signature(), decision: .signature)
+    init(
+        _ type: FileType,
+        check: Check? = nil,
+        @ArrayBuilder<Signature> signature: () -> [Signature]
+    ) {
+        let parts = signature()
+        let onlyPart = parts.count == 1 ? parts.first : nil
+        self.types = [type]
+        self.signature = onlyPart ?? .all(parts)
+        self.decision =
+            check.map { check in
+                .content(reads: check.reads) { file in
+                    check.matches(file).map { $0 ? type : nil }
+                }
+            } ?? .signature
     }
 
-    /// Creates a definition for types that the signature alone cannot identify.
+    /// Creates a definition for a format that several types share.
     ///
     /// - Parameters:
-    ///   - requirement: The part of the file that the check reads.
-    ///   - check: A function that reads the file and returns one of the types.
-    ///   - signature: The parts of the signature. A file must have all of them.
-    ///   - types: The types that the check can return. Each ``FileTypeExtension`` can occur only
-    ///     once.
-    init(
-        reads requirement: FileTypeDataRequirement,
-        check: @escaping Check,
-        @ArrayBuilder<Signature> signature: () -> [Signature],
-        @ArrayBuilder<FileType> types: () -> [FileType]
+    ///   - format: The format.
+    ///   - kinds: The kinds of files and their types. If a file has several kinds, the first line
+    ///     decides. Each kind can occur only once.
+    init<Format: FileFormat>(
+        _ format: Format.Type,
+        @ArrayBuilder<Kind<Format>> kinds: () -> [Kind<Format>]
     ) {
-        self.init(
-            types: types(),
-            parts: signature(),
-            decision: .check(reads: requirement, check)
+        self.init(kinds: kinds())
+    }
+
+    /// Creates a definition for a format with a fixed list of kinds.
+    ///
+    /// This initializer also makes sure, in a debug build, that each kind has a file type.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - kinds: The kinds of files and their types. If a file has several kinds, the first line
+    ///     decides. Each kind can occur only once.
+    init<Format: FileFormat & CaseIterable>(
+        _ format: Format.Type,
+        @ArrayBuilder<Kind<Format>> kinds: () -> [Kind<Format>]
+    ) {
+        let kinds = kinds()
+        assert(
+            Set(kinds.flatMap(\.alternatives)).isSuperset(of: Format.allCases),
+            "A kind of \(Format.self) has no file type"
         )
+        self.init(kinds: kinds)
     }
 
-    private init(types: [FileType], parts: [Signature], decision: Decision) {
-        let onlyPart = parts.count == 1 ? parts.first : nil
-        self.init(types: types, signature: onlyPart ?? .all(parts), decision: decision)
-    }
-
-    private init(types: [FileType], signature: Signature, decision: Decision) {
-        self.types = types
-        self.signature = signature
-        self.decision = decision
+    private init<Format: FileFormat>(kinds: [Kind<Format>]) {
+        let positions = Dictionary(
+            uniqueKeysWithValues: kinds.enumerated().flatMap { position, kind in
+                kind.alternatives.map { ($0, position) }
+            }
+        )
+        self.types = kinds.map(\.type)
+        self.signature = Format.signature
+        self.decision = .content(reads: Format.reads) { file in
+            Format.kinds(in: file).map { found in
+                found.lowestPosition { positions[$0] }.map { kinds[$0].type }
+            }
+        }
     }
 }
 
@@ -111,8 +158,8 @@ extension FileTypeDefinition {
     /// The part of a file that the definition needs to find a type.
     var requirement: FileTypeDataRequirement {
         switch decision {
-            case .check(reads: .fullFile, _): .fullFile
-            case .check(reads: .prefix(let count), _): .prefix(max(count, signature.length))
+            case .content(reads: .fullFile, _): .fullFile
+            case .content(reads: .prefix(let count), _): .prefix(max(count, signature.length))
             case .signature: .prefix(signature.length)
         }
     }
@@ -123,15 +170,12 @@ extension FileTypeDefinition {
     /// that a later definition can still find a more general type.
     ///
     /// - Parameter file: The file to read. Its first bytes must match the signature.
-    /// - Returns: The type, or `nil` if the check does not recognize the file. The result is a
+    /// - Returns: The type, or `nil` if the definition does not match the file. The result is a
     ///   failure only if the system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         switch decision {
             case .signature: .success(types.first)
-            case .check(_, let check):
-                check(file)
-                    .map { found in types.first { $0.type == found } }
-                    .ignoringDamage()
+            case .content(_, let type): type(file).ignoringDamage()
         }
     }
 }

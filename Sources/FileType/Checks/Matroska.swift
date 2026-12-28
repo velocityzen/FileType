@@ -1,8 +1,55 @@
 import Bytes
 import FP
 
+/// A Matroska file, which can be audio or video.
+///
+/// The container is the same for both. Only its tracks show the difference.
+enum Matroska: FileFormat, CaseIterable {
+    /// A file with a video track.
+    case video
+    /// A file with an audio track.
+    case audio
+    /// A file with neither, for example a file with only subtitles, or a file with damaged tracks.
+    case other
+
+    /// The signature of a Matroska or WebM file.
+    static let signature: Signature = [0x1A, 0x45, 0xDF, 0xA3]
+    static let reads = FileTypeDataRequirement.fullFile
+
+    static func kinds(in file: ByteSection) -> Result<Set<Matroska>, ByteReaderError> {
+        documentType(of: file).flatMap { type in
+            // The first four letters of `matroska`
+            guard type == "matr" else {
+                return .success([])
+            }
+            return trackKinds(of: file).ignoringDamage().map { kinds in
+                let known = Set((kinds ?? []).compactMap(Matroska.init(trackType:)))
+                return known.isEmpty ? [.other] : known
+            }
+        }
+    }
+
+    /// Creates the kind for a value of the element TrackType, or `nil` for other tracks.
+    private init?(trackType: Int?) {
+        switch trackType {
+            case 1: self = .video
+            case 2: self = .audio
+            default: return nil
+        }
+    }
+}
+
+extension Check {
+    /// A test for WebM files, which start with the same bytes as Matroska files.
+    ///
+    /// The document type in the header shows the difference.
+    static let webMDocument = Check(reads: .prefix(matroskaHeaderSize)) { file in
+        documentType(of: file).map { $0 == "webm" }
+    }
+}
+
 /// The number of bytes at the start of a file to search for the document type.
-let matroskaHeaderSize = 4_096
+private let matroskaHeaderSize = 4_096
 
 /// The largest number of elements to read in each part of a Matroska file.
 ///
@@ -19,39 +66,6 @@ private enum MatroskaElement {
     static let trackEntry = ChunkName(code: 0xAE)
     /// The kind of the track, which is a number.
     static let trackType = ChunkName(code: 0x83)
-}
-
-/// The values of the element TrackType that decide the type of a file.
-private enum MatroskaTrackKind {
-    static let video = 1
-    static let audio = 2
-}
-
-/// Returns the type `webm`, or `nil` if the file is not a WebM file.
-///
-/// Matroska and WebM files start with the same bytes. The document type in the header shows the
-/// difference.
-func webMType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    documentType(of: file).map { $0 == "webm" ? .webm : nil }
-}
-
-/// Returns the type of a Matroska file, which can be audio or video.
-///
-/// A file is audio if it has an audio track and no video track. All other files have the type
-/// `mkv`, for example a file with only subtitles, or a file with damaged tracks.
-func matroskaType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    documentType(of: file).flatMapFound { type in
-        // The first four letters of `matroska`
-        guard type == "matr" else {
-            return .success(nil)
-        }
-        return trackKinds(of: file).ignoringDamage().map { kinds in
-            guard let kinds, !kinds.contains(MatroskaTrackKind.video) else {
-                return .mkv
-            }
-            return kinds.contains(MatroskaTrackKind.audio) ? .mka : .mkv
-        }
-    }
 }
 
 /// Returns the first four letters of the document type in the header, or `nil` if there is none.

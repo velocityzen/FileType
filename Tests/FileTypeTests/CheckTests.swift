@@ -157,23 +157,22 @@ struct CheckTests {
         ]
     )
     func otherText(text: String) {
-        let bytes = Data(text.utf8)
-        #expect(textFileType(of: ByteSection(ByteReader(bytes))) == .success(nil))
+        #expect(FileType.detect(in: Data(text.utf8)) == nil)
     }
 
     @Test("a character that the end of the start cuts is no error", arguments: 0...3)
     func cutCharacter(offset: Int) {
         // The comment ends after the start that a detection reads, so the element is before it
         let start = "<MPD><!--"
-        let padding = String(repeating: " ", count: textFileStartSize - start.count - offset)
+        let padding = String(repeating: " ", count: TextFile.startSize - start.count - offset)
         let text = start + padding + "😀 --></MPD>"
         #expect(FileType.detect(in: Data(text.utf8))?.type == .mpd)
     }
 
     @Test("many comments in a manifest do not use up the stack")
     func manyComments() {
-        let text = String(repeating: "<!>", count: textFileStartSize / 3)
-        #expect(textFileType(of: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
+        let text = String(repeating: "<!>", count: TextFile.startSize / 3)
+        #expect(TextFile.kinds(in: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
     }
 
     // MARK: Files that start like another type

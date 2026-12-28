@@ -1,29 +1,38 @@
 import Bytes
 import Foundation
 
-/// The number of bytes at the start of a text file that the check uses.
-let textFileStartSize = 16_384
+/// A text file that can be an XML file or the manifest of a video stream.
+///
+/// The start of the file can have spaces or a byte order mark. So the signature matches more files
+/// than these two kinds.
+enum TextFile: FileFormat {
+    /// An XML file whose first element has a name. The name has no namespace prefix.
+    case xml(root: Substring)
+    /// A manifest for HTTP Live Streaming (HLS), which lists the parts of a stream.
+    case liveStream
 
-/// Returns the type of a text file that can be an SVG image or the manifest of a video stream.
-///
-/// The name of the first element shows the type of an XML file. A manifest lists the parts of a
-/// stream. This function recognizes manifests for HTTP Live Streaming (HLS), MPEG-DASH and Smooth
-/// Streaming.
-///
-/// It reads only the start of the file, so the last character can be incomplete. Incomplete and
-/// invalid characters are not an error.
-func textFileType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.decode(at: 0, upTo: textFileStartSize) { start in
-        let text = String(startOfTextFile: start).drop(while: \.isWhitespace)
-        if text.prefix(7).uppercased() == "#EXTM3U" {
-            // Other playlists start with the same line, but they do not have the tags of HLS
-            return text.uppercased().contains("#EXT-X-") ? .m3u : nil
-        }
-        return switch rootElementName(of: text) {
-            case "MPD": .mpd
-            case "SmoothStreamingMedia": .ism
-            case "svg": .svg
-            default: nil
+    static let signature: Signature = .any([
+        "<", "#", " ", .byte(0x09...0x0D, at: 0), [0xEF, 0xBB, 0xBF], [0xFF, 0xFE], [0xFE, 0xFF],
+    ])
+    static let reads = FileTypeDataRequirement.prefix(startSize)
+    /// The number of bytes at the start of a file to read.
+    static let startSize = 16_384
+
+    /// Returns the kind of a text file.
+    ///
+    /// This function reads only the start of the file, so the last character can be incomplete.
+    /// Incomplete and invalid characters are not an error.
+    ///
+    /// - Parameter file: The file to read.
+    /// - Returns: The kind, or `nil` for other texts.
+    static func kinds(in file: ByteSection) -> Result<TextFile?, ByteReaderError> {
+        file.decode(at: 0, upTo: startSize) { start in
+            let text = String(startOfTextFile: start).drop(while: \.isWhitespace)
+            if text.prefix(7).uppercased() == "#EXTM3U" {
+                // Other playlists start with the same line, but they do not have the tags of HLS
+                return text.uppercased().contains("#EXT-X-") ? .liveStream : nil
+            }
+            return rootElementName(of: text).map(TextFile.xml(root:))
         }
     }
 }

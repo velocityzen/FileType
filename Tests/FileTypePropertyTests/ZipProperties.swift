@@ -47,8 +47,7 @@
         @Test(.hegel(testCases: 1_000))
         func eachFormOfTheMIMETypeCounts() throws {
             try property { tc in
-                let document = try tc.draw(.element(of: ZipDocument.all), named: "document")
-                let name = try tc.draw(.element(of: document.mimeTypes), named: "MIME type")
+                let (name, type) = try tc.draw(.element(of: Self.mimeTypes), named: "MIME type")
                 let isUppercase = try tc.draw(.bool(), named: "is uppercase")
                 let end = try tc.draw(.element(of: ["", "\n", "\r\n", " "]), named: "end")
                 let entry = ZipArchive.Entry(
@@ -56,9 +55,14 @@
                     (isUppercase ? name.uppercased() : name) + end,
                     isDeflated: try tc.draw(.bool(), named: "is deflated")
                 )
-                #expect(
-                    FileType.detect(in: ZipArchive([entry]).bytes)?.type == document.fileType.type
-                )
+                #expect(FileType.detect(in: ZipArchive([entry]).bytes) == type)
+            }
+        }
+
+        /// The MIME types in the documents, and the file type for each one.
+        private static let mimeTypes = FileTypeDefinition.zipDocuments.flatMap { document in
+            document.alternatives.compactMap { kind in
+                if case .mimeType(let name) = kind { (String(name), document.type) } else { nil }
             }
         }
 

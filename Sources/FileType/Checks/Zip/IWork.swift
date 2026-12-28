@@ -1,6 +1,6 @@
 import Bytes
 
-/// Returns the type of an Apple iWork document: Keynote, Numbers or Pages.
+/// Returns the app that made an Apple iWork document: Keynote, Numbers or Pages.
 ///
 /// The three apps use almost the same entries in their archives. Only a few entries show which app
 /// made a document.
@@ -8,16 +8,16 @@ import Bytes
 /// - Parameters:
 ///   - entries: The entries of the archive.
 ///   - archive: The archive.
-/// - Returns: The type, or `nil` if the archive is not an iWork document.
-func iWorkDocumentType(
+/// - Returns: The kind of the document, or `nil` if the archive is not an iWork document.
+func iWorkDocument(
     from entries: [ZipEntry],
     in archive: ByteSection
-) -> Result<FileTypeExtension?, ByteReaderError> {
+) -> Result<Zip?, ByteReaderError> {
     guard let mainPart = entries.first(where: { $0.name == "Index/Document.iwa" }) else {
         return .success(nil)
     }
     if entries.contains(where: { isTemplateSlide($0.name) }) {
-        return .success(.key)
+        return .success(.keynote)
     }
     guard entries.contains(where: { $0.name.hasPrefix("Index/Tables/") }) else {
         return .success(.pages)

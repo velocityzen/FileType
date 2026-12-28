@@ -1,5 +1,27 @@
 import Bytes
 
+/// An Advanced Systems Format (ASF) file, which can be WMA audio or WMV video.
+///
+/// The header is a list of objects. Some of them describe the streams of the file. If the header is
+/// damaged, only the streams before the damage count.
+enum ASF: FileFormat, CaseIterable {
+    /// A file with a video stream.
+    case video
+    /// A file with an audio stream.
+    case audio
+
+    static let signature: Signature = [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9]
+    static let reads = FileTypeDataRequirement.fullFile
+
+    static func kinds(in file: ByteSection) -> Result<Set<ASF>, ByteReaderError> {
+        // The other streams do not change the type of a video
+        unfold(from: ASFPlace(index: 0, offset: firstASFObjectOffset), until: { $0 == .video }) {
+            streamKind(in: file, at: $0)
+        }
+        .map { kinds in Set(kinds.compactMap(\.self)) }
+    }
+}
+
 /// The largest number of objects to read in the header of an ASF file.
 ///
 /// Usual files have about 10. A crafted file can have many more.
@@ -30,18 +52,6 @@ private let videoStream = Signature.bytes(
     at: asfObjectHeaderSize
 )
 
-/// Returns the type of an ASF file, which can be WMA audio or WMV video.
-///
-/// The header is a list of objects. Some of them describe the streams of the file. A file with a
-/// video stream is a video, also if an audio stream comes first. If the header is damaged, the
-/// streams before the damage decide. The result is `nil` if there is no audio and no video.
-func asfType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    unfold(from: ASFPlace(index: 0, offset: firstASFObjectOffset), until: { $0 == .wmv }) {
-        asfStreamType(in: file, at: $0)
-    }
-    .map { types in types.contains(.wmv) ? .wmv : types.contains(.wma) ? .wma : nil }
-}
-
 /// The place of an object in the header of an ASF file.
 private struct ASFPlace {
     /// The number of objects before this one.
@@ -50,14 +60,15 @@ private struct ASFPlace {
     let offset: Int
 }
 
-/// Returns the type that the object at a place shows, and the place of the next object.
+/// Returns the kind of the stream that the object at a place describes, and the place of the next
+/// object.
 ///
-/// - Returns: The type is `nil` if the object does not describe an audio or video stream. The
+/// - Returns: The kind is `nil` if the object does not describe an audio or video stream. The
 ///   result is `nil` if there are no more objects to read.
-private func asfStreamType(
+private func streamKind(
     in file: ByteSection,
     at place: ASFPlace
-) -> Result<(value: FileTypeExtension?, next: ASFPlace)?, ByteReaderError> {
+) -> Result<(value: ASF?, next: ASFPlace)?, ByteReaderError> {
     guard place.index < maximumASFObjectCount else {
         return .success(nil)
     }
@@ -71,18 +82,18 @@ private func asfStreamType(
         let rest = file.size - place.offset
         let next = place.offset + (size < rest ? Int(size) : rest)
         return (
-            value: streamType(ofObject: start),
+            value: streamKind(ofObject: start),
             next: ASFPlace(index: place.index + 1, offset: next)
         )
     }
     .ignoringDamage()
 }
 
-/// Returns the type for the stream that an object describes, or `nil` if it does not describe an
+/// Returns the kind of the stream that an object describes, or `nil` if it does not describe an
 /// audio or video stream.
-private func streamType(ofObject start: RawSpan) -> FileTypeExtension? {
+private func streamKind(ofObject start: RawSpan) -> ASF? {
     guard streamProperties.matches(start) else {
         return nil
     }
-    return videoStream.matches(start) ? .wmv : audioStream.matches(start) ? .wma : nil
+    return videoStream.matches(start) ? .video : audioStream.matches(start) ? .audio : nil
 }

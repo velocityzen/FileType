@@ -79,10 +79,6 @@ extension FileTypeDefinition {
             }
         }
         // The old tar format has no signature, but the first header has a checksum
-        FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarType(of:)) {
-            Size(512 ... .max)
-        } types: {
-            tar
-        }
+        FileTypeDefinition(tar, check: .tarChecksum) { Size(512 ... .max) }
     }
 }

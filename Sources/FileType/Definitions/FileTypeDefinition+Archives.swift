@@ -7,11 +7,7 @@ extension FileTypeDefinition {
     /// An archive starts with the name of its first file, and this name can look like the signature
     /// of any other type.
     @ArrayBuilder<FileTypeDefinition> static var tarArchives: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarType(of:)) {
-            Text("ustar", at: 257)
-        } types: {
-            tar
-        }
+        FileTypeDefinition(tar, check: .tarChecksum) { Text("ustar", at: 257) }
     }
 
     /// Archives, compressed files, disk images and packages.
@@ -49,10 +45,8 @@ extension FileTypeDefinition {
             // The header has 2,600 bytes at most
             Byte(0...0x0A, at: 3)
         }
-        FileTypeDefinition(reads: .fullFile, check: asarType(of:)) {
+        FileTypeDefinition(.asar, ext: "asar", mime: "application/x-asar", check: .asarHeader) {
             [0x04, 0x00, 0x00, 0x00]
-        } types: {
-            FileType(type: .asar, ext: "asar", mime: "application/x-asar")
         }
         FileTypeDefinition(.cab, ext: "cab", mime: "application/vnd.ms-cab-compressed") {
             AnyOf {
@@ -81,10 +75,13 @@ extension FileTypeDefinition {
         FileTypeDefinition(.crx, ext: "crx", mime: "application/x-google-chrome-extension") {
             "Cr24"
         }
-        FileTypeDefinition(reads: .fullFile, check: diskImageType(of:)) {
+        FileTypeDefinition(
+            .dmg,
+            ext: "dmg",
+            mime: "application/x-apple-diskimage",
+            check: .diskImageTrailer
+        ) {
             [0x78, 0x01]
-        } types: {
-            FileType(type: .dmg, ext: "dmg", mime: "application/x-apple-diskimage")
         }
         FileTypeDefinition(.lz, ext: "lz", mime: "application/x-lzip") { "LZIP" }
         FileTypeDefinition(.lz4, ext: "lz4", mime: "application/x-lz4") {
@@ -97,12 +94,15 @@ extension FileTypeDefinition {
 
     /// Images of optical discs. The bytes that identify them are at an offset of 32 KB.
     @ArrayBuilder<FileTypeDefinition> static var discImages: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(discImagePrefixLength), check: discImageType(of:)) {
+        FileTypeDefinition(
+            .iso,
+            ext: "iso",
+            mime: "application/x-iso9660-image",
+            check: .discImageDescriptor
+        ) {
             // The start of the file can contain anything, so this signature matches every file that
             // is not empty. A signature for the bytes at 32 KB makes every detection read that far.
             Size(1 ... .max)
-        } types: {
-            FileType(type: .iso, ext: "iso", mime: "application/x-iso9660-image")
         }
     }
 }

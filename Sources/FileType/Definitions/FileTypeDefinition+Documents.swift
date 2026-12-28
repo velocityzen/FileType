@@ -2,10 +2,13 @@ extension FileTypeDefinition {
     /// Documents, help files and mail.
     @ArrayBuilder<FileTypeDefinition> static var documents: [FileTypeDefinition] {
         // An Illustrator document is a PDF file with private data
-        FileTypeDefinition(reads: .fullFile, check: illustratorType(of:)) {
+        FileTypeDefinition(
+            .ai,
+            ext: "ai",
+            mime: "application/postscript",
+            check: .illustratorData
+        ) {
             "%PDF"
-        } types: {
-            FileType(type: .ai, ext: "ai", mime: "application/postscript")
         }
         FileTypeDefinition(.pdf, ext: "pdf", mime: "application/pdf") { "%PDF" }
         FileTypeDefinition(.eps, ext: "eps", mime: "application/eps") {
@@ -45,13 +48,17 @@ extension FileTypeDefinition {
 
     /// Text files for a special purpose, such as subtitles, contacts and lists of video streams.
     @ArrayBuilder<FileTypeDefinition> static var textFiles: [FileTypeDefinition] {
-        FileTypeDefinition(reads: .prefix(textFileStartSize), check: textFileType(of:)) {
-            .textFile
-        } types: {
-            FileType(type: .m3u, ext: "m3u", mime: "application/vnd.apple.mpegurl")
-            FileType(type: .mpd, ext: "mpd", mime: "video/vnd.mpeg.dash.mpd")
-            FileType(type: .ism, ext: "ism", mime: "application/vnd.ms-sstr+xml")
-            FileType(type: .svg, ext: "svg", mime: "image/svg+xml")
+        FileTypeDefinition(TextFile.self) {
+            Kind(.liveStream) {
+                FileType(type: .m3u, ext: "m3u", mime: "application/vnd.apple.mpegurl")
+            }
+            Kind(.xml(root: "MPD")) {
+                FileType(type: .mpd, ext: "mpd", mime: "video/vnd.mpeg.dash.mpd")
+            }
+            Kind(.xml(root: "SmoothStreamingMedia")) {
+                FileType(type: .ism, ext: "ism", mime: "application/vnd.ms-sstr+xml")
+            }
+            Kind(.xml(root: "svg")) { FileType(type: .svg, ext: "svg", mime: "image/svg+xml") }
         }
         FileTypeDefinition(.vtt, ext: "vtt", mime: "text/vtt") {
             AnyOf {
@@ -77,11 +84,4 @@ extension FileTypeDefinition {
         FileTypeDefinition(.vcf, ext: "vcf", mime: "text/vcard") { "BEGIN:VCARD" }
         FileTypeDefinition(.ics, ext: "ics", mime: "text/calendar") { "BEGIN:VCALENDAR" }
     }
-}
-
-extension Signature {
-    /// A text file that starts with white space, a tag, a `#` or a byte order mark.
-    fileprivate static let textFile: Signature = .any([
-        "<", "#", " ", .byte(0x09...0x0D, at: 0), [0xEF, 0xBB, 0xBF], [0xFF, 0xFE], [0xFE, 0xFF],
-    ])
 }

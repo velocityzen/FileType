@@ -76,12 +76,12 @@ struct ZipTests {
         #expect(FileType.detect(in: bytes.dropLast())?.type == .zip)
     }
 
-    // MARK: The evidence
+    // MARK: The kinds
 
-    @Test("the names and two texts are the evidence", arguments: [false, true])
-    func evidence(isDeflated: Bool) throws {
+    @Test("the names and two texts show the kinds", arguments: [false, true])
+    func kinds(isDeflated: Bool) {
         let archive = ZipArchive([
-            .init("mimetype", "application/epub+zip\n", isDeflated: isDeflated),
+            .init("mimetype", "application/EPUB+zip\n", isDeflated: isDeflated),
             .init(
                 "[Content_Types].xml",
                 "<Types><Override ContentType=\"application/x.Document.main+xml\"/></Types>",
@@ -90,20 +90,12 @@ struct ZipTests {
             .init("META-INF/mozilla.rsa"), .init("META-INF/MANIFEST.MF"), .init("classes12.dex"),
             .init("3D/box.model"), .init("Index/Document.iwa"),
         ])
-        let archiveSection = section(archive)
-        let found = try zipEntries(in: archiveSection)
-            .flatMap { ZipEvidence.collect(from: $0, in: archiveSection) }.get()
         #expect(
-            found
-                == ZipEvidence(
-                    mimeType: "application/epub+zip",
-                    mainPartMIMEType: "application/x.document",
-                    hasMozillaSignature: true,
-                    hasAndroidProgram: true,
-                    hasJavaManifest: true,
-                    hasModel: true,
-                    iWorkType: .pages
-                )
+            Zip.kinds(in: section(archive))
+                == .success([
+                    .mimeType("application/epub+zip"), .mimeType("application/x.document"),
+                    .mozillaSignature, .androidProgram, .javaManifest, .model, .pages,
+                ])
         )
     }
 
@@ -152,11 +144,9 @@ struct ZipTests {
             "lib/classes.dex", "3D/box.png", "a/3D/box.model",
         ]
     )
-    func otherNames(name: String) throws {
+    func otherNames(name: String) {
         let archive = section(ZipArchive([.init(name, "application/epub+zip")]))
-        let found = try zipEntries(in: archive)
-            .flatMap { ZipEvidence.collect(from: $0, in: archive) }.get()
-        #expect(found == ZipEvidence())
+        #expect(Zip.kinds(in: archive) == .success([]))
     }
 
     @Test("a text that cannot be read is no evidence, and the other entries still count")
@@ -190,33 +180,46 @@ struct ZipTests {
 
     // MARK: The decision
 
-    @Test(
-        "the evidence decides, and the more exact one comes first",
-        arguments: [
-            (ZipEvidence(), nil),
-            (ZipEvidence(hasModel: true), .threemf),
-            (ZipEvidence(iWorkType: .key), .key),
-            (ZipEvidence(hasModel: true, iWorkType: .key), .threemf),
-            (ZipEvidence(hasJavaManifest: true, hasModel: true), .jar),
-            (ZipEvidence(hasAndroidProgram: true, hasJavaManifest: true), .apk),
-            (ZipEvidence(mimeType: "application/epub+zip", hasJavaManifest: true), .epub),
-            (ZipEvidence(mimeType: "text/plain"), nil),
-            (ZipEvidence(mimeType: "text/plain", hasJavaManifest: true), .jar),
-            (ZipEvidence(mainPartMIMEType: "application/vnd.ms-visio.drawing"), .vsdx),
-            (
-                ZipEvidence(mimeType: "application/epub+zip", hasMozillaSignature: true), .xpi
-            ),
-        ] as [(ZipEvidence, FileTypeExtension?)]
-    )
-    func decision(evidence: ZipEvidence, expected: FileTypeExtension?) {
-        #expect(evidence.type == expected)
+    /// Returns the list of the parts of an Office file, with the type of the main part.
+    private static func contentTypes(_ mainPart: String) -> ZipArchive.Entry {
+        .init("[Content_Types].xml", "<Types><Override ContentType=\"\(mainPart)\"/></Types>")
     }
 
-    @Test("the MIME type inside a document gives its type", arguments: ZipDocument.all)
-    func documentTypes(document: ZipDocument) {
-        for mimeType in document.mimeTypes {
-            #expect(ZipDocument.type(withMIMEType: mimeType) == document.fileType.type)
-            #expect(ZipDocument.type(withMIMEType: mimeType.uppercased()) == document.fileType.type)
+    @Test(
+        "an archive with several kinds has the type of the most exact one",
+        arguments: [
+            (["META-INF/mozilla.rsa", "META-INF/MANIFEST.MF"], "application/epub+zip", .xpi),
+            (["AndroidManifest.xml", "META-INF/MANIFEST.MF"], "application/epub+zip", .epub),
+            (["AndroidManifest.xml", "META-INF/MANIFEST.MF"], "text/plain", .apk),
+            (["META-INF/MANIFEST.MF", "3D/box.model"], "text/plain", .jar),
+            (["3D/box.model", "Index/Document.iwa"], "text/plain", .threemf),
+            (["Index/Document.iwa"], "text/plain", .pages),
+            (["a.txt"], "text/plain", .zip),
+        ] as [([String], String, FileTypeExtension)]
+    )
+    func decision(names: [String], mimeType: String, expected: FileTypeExtension) {
+        let entries = names.map { ZipArchive.Entry($0) } + [.init("mimetype", mimeType)]
+        for entries in [entries, entries.reversed()] {
+            #expect(FileType.detect(in: ZipArchive(entries).bytes)?.type == expected)
+        }
+    }
+
+    @Test("the type of the main part of a 3MF model is more exact than the other entries")
+    func mainPartOfAModel() {
+        let types = Self.contentTypes("application/vnd.ms-package.3dmanufacturing-3dmodel+xml")
+        let archive = ZipArchive([.init("AndroidManifest.xml"), types])
+        #expect(FileType.detect(in: archive.bytes)?.type == .threemf)
+    }
+
+    @Test("the MIME type inside a document gives its type")
+    func documentTypes() {
+        for document in FileTypeDefinition.zipDocuments {
+            for case .mimeType(let name) in document.alternatives {
+                for form in [String(name), name.uppercased()] {
+                    let archive = ZipArchive([.init("mimetype", form)])
+                    #expect(FileType.detect(in: archive.bytes) == document.type, "\(form)")
+                }
+            }
         }
     }
 

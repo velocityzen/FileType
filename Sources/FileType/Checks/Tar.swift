@@ -1,26 +1,23 @@
 import Bytes
 
 /// The size of a file header in a tar archive, in bytes.
-let tarHeaderSize = 512
+private let tarHeaderSize = 512
 /// The part of the header that contains the checksum, as an octal number in text form.
 private let checksumField = 148..<156
 
-/// Returns the type of a file that can be a tar archive.
-///
-/// The file is a tar archive if the checksum in its first header is correct.
-func tarType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.decode(at: 0, upTo: tarHeaderSize) { header in
-        let expected = header.text(
-            at: checksumField.lowerBound,
-            count: checksumField.count,
-            encoding: .isoLatin1
-        )
-        guard header.byteCount == tarHeaderSize, let expected,
-            Int(expected, radix: 8) == checksum(ofTarHeader: header)
-        else {
-            return nil
+extension Check {
+    /// A test for tar archives. The checksum in the first header of an archive is correct.
+    static let tarChecksum = Check(reads: .prefix(tarHeaderSize)) { file in
+        file.decode(at: 0, upTo: tarHeaderSize) { header in
+            let expected = header.text(
+                at: checksumField.lowerBound,
+                count: checksumField.count,
+                encoding: .isoLatin1
+            )
+            .flatMap { Int($0, radix: 8) }
+            return header.byteCount == tarHeaderSize
+                && expected == checksum(ofTarHeader: header)
         }
-        return .tar
     }
 }
 

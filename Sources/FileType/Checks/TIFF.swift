@@ -1,6 +1,35 @@
 import Bytes
 import Foundation
 
+/// A TIFF file, which can be a raw image from a camera.
+///
+/// The first directory of the file contains tags, which describe the image. A few of these tags
+/// show which raw format it is. The directory can be anywhere in the file, even after the pixels.
+enum TIFF: FileFormat, CaseIterable {
+    /// A raw image in the format DNG, which can come from a camera of any company.
+    case dng
+    case sonyRaw
+    case nikonRaw
+    case pentaxRaw
+
+    /// The signature of a TIFF file with little-endian numbers.
+    static let littleEndian: Signature = [0x49, 0x49, 0x2A, 0x00]
+    static let signature: Signature = .any([littleEndian, [0x4D, 0x4D, 0x00, 0x2A]])
+    static let reads = FileTypeDataRequirement.fullFile
+
+    /// Returns the raw format of an image.
+    ///
+    /// - Parameter file: The file to read.
+    /// - Returns: The kind, or `nil` if the tags do not show a raw format.
+    static func kinds(in file: ByteSection) -> Result<TIFF?, ByteReaderError> {
+        // The file starts with "II" if its numbers are little-endian, and with "MM" if not
+        file.integer(UInt8.self, at: 0, order: .bigEndian).flatMap { letter in
+            TIFFFile(bytes: file, order: letter == UInt8(ascii: "M") ? .bigEndian : .littleEndian)
+                .rawFormat()
+        }
+    }
+}
+
 /// The number of tags to read at most. Files from cameras have fewer than 100.
 private let maximumTagCount = 512
 /// The number of directories to read at most inside the first one. Files from cameras have up to 4.
@@ -9,18 +38,6 @@ private let maximumSubdirectoryCount = 8
 private let tagSize = 12
 /// The size of an offset in the file, in bytes.
 private let offsetSize = 4
-
-/// Returns the type of a TIFF file that can be a raw image from a camera.
-///
-/// The first directory of the file contains tags, which describe the image. A few of these tags
-/// show which raw format it is. The directory can be anywhere in the file, even after the pixels.
-func tiffType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    // The file starts with "II" if its numbers are little-endian, and with "MM" if not
-    file.integer(UInt8.self, at: 0, order: .bigEndian).flatMap { letter in
-        TIFFFile(bytes: file, order: letter == UInt8(ascii: "M") ? .bigEndian : .littleEndian)
-            .rawImageType()
-    }
-}
 
 /// The tags that show the format of a raw image.
 private enum TIFFTag: UInt16 {
@@ -60,7 +77,7 @@ private struct TIFFFile {
     let order: ByteOrder
 
     /// Returns the raw format of the image, or `nil` if the tags do not show one.
-    func rawImageType() -> Result<FileTypeExtension?, ByteReaderError> {
+    func rawFormat() -> Result<TIFF?, ByteReaderError> {
         directory(at: offset(in: bytes, at: 4)).flatMap { tags in
             // A DNG can come from a camera of any company, so this tag is more important than the
             // others
@@ -70,20 +87,20 @@ private struct TIFFFile {
             // Images from Sony cameras are little-endian. In a big-endian file, this tag comes from
             // another camera.
             if tags[.printImageMatching] != nil, order == .littleEndian {
-                return .success(.arw)
+                return .success(.sonyRaw)
             }
-            return [pentaxType(of:), nikonType(of:)].firstValue { $0(tags) }
+            return [pentaxFormat(of:), nikonFormat(of:)].firstValue { $0(tags) }
         }
     }
 
-    /// Returns the type of a raw image from a Pentax camera, or `nil` if the image is not one.
+    /// Returns the format of a raw image from a Pentax camera, or `nil` if the image is not one.
     ///
     /// The first directory describes the data of the sensor. In the raw formats of other companies,
     /// it describes a preview. A TIFF image that a program makes from the raw image keeps the name
     /// of the company, but it has other pixels.
-    private func pentaxType(
+    private func pentaxFormat(
         of tags: [TIFFTag: TIFFValue]
-    ) -> Result<FileTypeExtension?, ByteReaderError> {
+    ) -> Result<TIFF?, ByteReaderError> {
         guard let make = tags[.make], let pixels = tags[.photometricInterpretation]?.short,
             pixels == RawPixels.sensorData || pixels == RawPixels.linear
         else {
@@ -91,17 +108,17 @@ private struct TIFFFile {
         }
         // Ricoh bought Pentax, and Samsung sold some Pentax cameras under its own name
         return ["PENTAX", "RICOH", "SAMSUNG TECHWIN"].firstValue { name in
-            hasText(name, in: make).map { $0 ? .pef : nil }
+            hasText(name, in: make).map { $0 ? .pentaxRaw : nil }
         }
     }
 
-    /// Returns the type of a raw image from a Nikon camera, or `nil` if the image is not one.
+    /// Returns the format of a raw image from a Nikon camera, or `nil` if the image is not one.
     ///
     /// A TIFF image from Nikon software also has the name of the company. But only a raw image has a
     /// directory for the data of the sensor.
-    private func nikonType(
+    private func nikonFormat(
         of tags: [TIFFTag: TIFFValue]
-    ) -> Result<FileTypeExtension?, ByteReaderError> {
+    ) -> Result<TIFF?, ByteReaderError> {
         let jpeg: UInt16 = 6
         // The first image in a NEF is not compressed. It is a JPEG in the similar format NRW, which
         // this library does not know.
@@ -118,7 +135,7 @@ private struct TIFFFile {
                 stride(from: 0, to: offsets.size, by: offsetSize).firstValue { place in
                     directory(at: offset(in: offsets, at: place)).map { tags in
                         tags[.photometricInterpretation]?.short == RawPixels.sensorData
-                            ? .nef : nil
+                            ? .nikonRaw : nil
                     }
                 }
             }

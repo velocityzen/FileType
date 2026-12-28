@@ -51,11 +51,22 @@ extension FileTypeDefinition {
         FileTypeDefinition(.cr3, ext: "cr3", mime: "image/x-canon-cr3") { .brand("crx") }
         FileTypeDefinition(.threeg2, ext: "3g2", mime: "video/3gpp2") { .brand("3g2") }
         FileTypeDefinition(.threegp, ext: "3gp", mime: "video/3gpp") { .brand("3g") }
-        FileTypeDefinition(reads: .prefix(brandListSize), check: imageType(ofUnknownBrand:)) {
-            .brand("")
-        } types: {
-            avif
-            heif
+        // An AVIF image also has the general brands of HEIF, so it comes first
+        FileTypeDefinition(CompatibleBrand.self) {
+            Kind(brands: "avif", "avis") { avif }
+            Kind(
+                brands: "heic",
+                "heix",
+                "heim",
+                "heis",
+                "hevc",
+                "hevx",
+                "hevm",
+                "hevs",
+                "mif1",
+                "msf1",
+                "miaf"
+            ) { heif }
         }
         FileTypeDefinition(.mp4, ext: "mp4", mime: "video/mp4") { .brand("") }
     }

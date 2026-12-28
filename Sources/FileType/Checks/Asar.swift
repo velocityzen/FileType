@@ -17,16 +17,16 @@ private struct AsarHeader: Decodable {
     let files: Files
 }
 
-/// Returns the type of a file that can be an asar archive.
-///
-/// An asar archive starts with a JSON header that contains a list of files.
-func asarType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.integer(UInt32.self, at: 12, order: .littleEndian).flatMap { size in
-        guard size <= maximumHeaderSize else {
-            return .success(nil)
-        }
-        return file.read(at: 16, count: Int(size)).map { json in
-            (try? JSONDecoder().decode(AsarHeader.self, from: Data(json))).map { _ in .asar }
+extension Check {
+    /// A test for asar archives, which start with a JSON header that contains a list of files.
+    static let asarHeader = Check(reads: .fullFile) { file in
+        file.integer(UInt32.self, at: 12, order: .littleEndian).flatMap { size in
+            guard size <= maximumHeaderSize else {
+                return .success(false)
+            }
+            return file.read(at: 16, count: Int(size)).map { json in
+                (try? JSONDecoder().decode(AsarHeader.self, from: Data(json))) != nil
+            }
         }
     }
 }

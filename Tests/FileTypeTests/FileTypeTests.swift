@@ -211,13 +211,6 @@ struct FileTypeTests {
         #expect(Set(FileType.all(for: type).map(\.ext)).count == 1)
     }
 
-    @Test("a definition with a check finds each extension only once")
-    func checksFindEachExtensionOnce() {
-        for types in FileTypeDefinition.all.map({ $0.types.map(\.type) }) {
-            #expect(Set(types).count == types.count)
-        }
-    }
-
     @Test("returns deterministic metadata ordering")
     func returnsDeterministicMetadataOrdering() {
         let allHEICTypes = FileType.all(for: .heic)

@@ -7,12 +7,13 @@ private let descriptorOffset = 32_768
 /// The name of the standard, which comes after the first byte of the volume descriptor.
 private let standardName: Signature = .text("CD001", at: 1)
 
-/// The number of bytes at the start of a file that are necessary to recognize a disc image.
-let discImagePrefixLength = descriptorOffset + standardName.length
-
-/// Returns the type of a file that can be an ISO 9660 disc image.
-func discImageType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.decode(at: descriptorOffset, upTo: standardName.length) { descriptor in
-        standardName.matches(descriptor) ? .iso : nil
+extension Check {
+    /// A test for ISO 9660 disc images.
+    static let discImageDescriptor = Check(
+        reads: .prefix(descriptorOffset + standardName.length)
+    ) { file in
+        file.decode(at: descriptorOffset, upTo: standardName.length) { descriptor in
+            standardName.matches(descriptor)
+        }
     }
 }

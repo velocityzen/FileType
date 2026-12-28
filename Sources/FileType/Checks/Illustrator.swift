@@ -9,14 +9,16 @@ private let searchStart = 1_350
 /// The text that all names of private data start with.
 private let privateDataName = Array("AIPrivateData".utf8)
 
-/// Returns the type of a PDF file that can be an Adobe Illustrator document.
-///
-/// Illustrator adds its own data to the PDF file, under names that start with `AIPrivateData`. The
-/// data can be anywhere, so this function searches the whole file, up to the limit. If the data comes
-/// after the limit, the type is PDF.
-func illustratorType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
-    file.limited(to: searchLimit)
-        .section(from: searchStart)
-        .flatMap { $0.firstOffset(of: privateDataName) }
-        .map { offset in offset.map { _ in .ai } }
+extension Check {
+    /// A test for Adobe Illustrator documents, which are PDF files.
+    ///
+    /// Illustrator adds its own data to the PDF file, under names that start with `AIPrivateData`.
+    /// The data can be anywhere, so this check searches the whole file, up to the limit. If the data
+    /// comes after the limit, the type is PDF.
+    static let illustratorData = Check(reads: .fullFile) { file in
+        file.limited(to: searchLimit)
+            .section(from: searchStart)
+            .flatMap { $0.firstOffset(of: privateDataName) }
+            .map { $0 != nil }
+    }
 }
