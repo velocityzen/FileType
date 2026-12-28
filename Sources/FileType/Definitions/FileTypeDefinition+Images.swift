@@ -17,9 +17,21 @@ extension FileTypeDefinition {
             FileType(type: .png, ext: "png", mime: "image/png")
             FileType(type: .apng, ext: "apng", mime: "image/apng")
         }
-        FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") { "GIF" }
+        FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") {
+            AnyOf {
+                "GIF87a"
+                "GIF89a"
+            }
+        }
         FileTypeDefinition(.webp, ext: "webp", mime: "image/webp") { .riff("WEBP") }
-        FileTypeDefinition(.bmp, ext: "bmp", mime: "image/bmp") { "BM" }
+        FileTypeDefinition(.bmp, ext: "bmp", mime: "image/bmp") {
+            "BM"
+            // The offset of the pixels is smaller than 16 MB, and the next header has 12 to 124 bytes.
+            // A text cannot have these zeros.
+            Binary([0x00], at: 13)
+            Byte(12...124, at: 14)
+            Binary([0x00, 0x00, 0x00], at: 15)
+        }
         FileTypeDefinition(.psd, ext: "psd", mime: "image/vnd.adobe.photoshop") { "8BPS" }
         FileTypeDefinition(.icns, ext: "icns", mime: "image/icns") { "icns" }
         FileTypeDefinition(.bpg, ext: "bpg", mime: "image/bpg") { [0x42, 0x50, 0x47, 0xFB] }

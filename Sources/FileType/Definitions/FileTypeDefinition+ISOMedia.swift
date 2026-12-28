@@ -15,10 +15,17 @@ extension FileTypeDefinition {
             AnyOf {
                 .brand("qt")
                 // An old QuickTime file has no brand. It starts with one of these parts.
-                Text("free", at: 4)
                 Text("mdat", at: 4)
                 Text("moov", at: 4)
-                Text("wide", at: 4)
+                // A text can also have these words. The first byte is a part of the size, and no
+                // text has such a small byte.
+                AllOf {
+                    Byte(0...8, at: 0)
+                    AnyOf {
+                        Text("free", at: 4)
+                        Text("wide", at: 4)
+                    }
+                }
             }
         }
         FileTypeDefinition(.m4v, ext: "m4v", mime: "video/x-m4v") { .brand("M4V") }

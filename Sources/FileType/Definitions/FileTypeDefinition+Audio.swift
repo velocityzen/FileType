@@ -13,7 +13,11 @@ extension FileTypeDefinition {
         }
         FileTypeDefinition(.ac3, ext: "ac3", mime: "audio/vnd.dolby.dd-raw") { [0x0B, 0x77] }
         FileTypeDefinition(.amr, ext: "amr", mime: "audio/amr") { "#!AMR" }
-        FileTypeDefinition(.ape, ext: "ape", mime: "audio/ape") { "MAC " }
+        FileTypeDefinition(.ape, ext: "ape", mime: "audio/ape") {
+            "MAC "
+            // The version, which is smaller than 8,192
+            Byte(0...0x1F, at: 5)
+        }
         // The next three types have no registered MIME type
         FileTypeDefinition(.caf, ext: "caf", mime: "audio/x-caf") {
             "caff"

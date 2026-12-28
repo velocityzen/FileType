@@ -3,7 +3,21 @@ import Bytes
 extension FileTypeDefinition {
     /// Programs, and files that belong to an operating system.
     @ArrayBuilder<FileTypeDefinition> static var programs: [FileTypeDefinition] {
-        FileTypeDefinition(.exe, ext: "exe", mime: "application/x-msdownload") { "MZ" }
+        FileTypeDefinition(.exe, ext: "exe", mime: "application/x-msdownload") {
+            "MZ"
+            AnyOf {
+                // The size of the last page, which has 512 bytes at most, and the number of pages
+                AllOf {
+                    Byte(0...1, at: 3)
+                    Signature.isNotZero(at: 4)
+                }
+                // The offset of the header for Windows. Linux kernels have only this field.
+                AllOf {
+                    Signature.isNotZero(at: 60)
+                    Binary([0x00, 0x00], at: 62)
+                }
+            }
+        }
         FileTypeDefinition(.elf, ext: "elf", mime: "application/x-elf") { "\u{7F}ELF" }
         FileTypeDefinition(.macho, ext: "macho", mime: "application/x-mach-binary") {
             AnyOf {
@@ -54,6 +68,11 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
+    /// The number of 16 bits at an offset is not zero.
+    fileprivate static func isNotZero(at offset: Int) -> Signature {
+        .any([.byte(1...0xFF, at: offset), .byte(1...0xFF, at: offset + 1)])
+    }
+
     /// An export of the Windows Registry in the format of Windows 2000 and later.
     fileprivate static func registryVersion5(lineBreak: String) -> Signature {
         let title = "Windows Registry Editor Version 5.00" + lineBreak

@@ -145,6 +145,85 @@ struct CheckTests {
         #expect(manifestType(of: ByteSection(ByteReader(Data(text.utf8)))) == .success(nil))
     }
 
+    // MARK: Files that start like another type
+
+    @Test(
+        "the name of the first file does not hide a tar archive",
+        arguments: [
+            "BMP/", "GIF/", "GIF89a", "MZ", "MZ.txt", "%PDF-notes.txt", "%!PS", "BZh91AY&SY", "PK",
+            "ID3", "ID3/", "RIFF1234WAVE", "The free book.txt", "SQLite format 3", "#EXTM3U",
+        ],
+        ["ustar", "ustar  "]
+    )
+    func tarArchiveWithName(name: String, signature: String) {
+        #expect(
+            FileType.detect(in: Self.tarArchive(name: name, signature: signature))?.type == .tar
+        )
+    }
+
+    @Test(
+        "the name of the first file does not hide an old tar archive",
+        arguments: ["BMP/", "BMP/picture.bmp", "GIF/", "MZ", "MZ.txt", "BZh.txt", "SQLite.md", "G"]
+    )
+    func oldTarArchiveWithName(name: String) {
+        #expect(FileType.detect(in: Self.tarArchive(name: name, signature: ""))?.type == .tar)
+    }
+
+    @Test("the signature of a tar archive is not enough without the checksum")
+    func tarSignatureWithoutChecksum() {
+        var file = Self.tarArchive(name: "GIF89a", signature: "ustar")
+        file[150] ^= 1
+        #expect(FileType.detect(in: file)?.type == .gif)
+    }
+
+    /// Returns a tar archive with one empty file.
+    private static func tarArchive(name: String, signature: String) -> Data {
+        var header = Data(count: 512)
+        header.replaceSubrange(0..<name.utf8.count, with: Data(name.utf8))
+        header.replaceSubrange(257..<257 + signature.utf8.count, with: Data(signature.utf8))
+        header.replaceSubrange(148..<156, with: Data(repeating: 0x20, count: 8))
+        let checksum = String(header.reduce(0) { $0 + Int($1) }, radix: 8)
+        let digits = String(repeating: "0", count: 6 - checksum.count) + checksum + "\0 "
+        header.replaceSubrange(148..<156, with: Data(digits.utf8))
+        return header + Data(count: 1_024)
+    }
+
+    @Test(
+        "a text does not have the type of a file that starts with the same letters",
+        arguments: [
+            "BMW sells more cars this year than in the year before.",
+            "GIF is an image format. The most common version is GIF89a.",
+            "MZ is short for Mark Zbikowski, who worked on this format for many years.",
+            "BZh is the start of a file.", "%!TEX root = main.tex\n\\section{A}",
+            "The free encyclopedia", "The wide river", "MAC addresses have 48 bits.",
+            "SQLite is a small database.", "`가나다` is a text in Korean.",
+            "G" + String(repeating: "a", count: 187) + "G is not a video."
+                + String(repeating: "a", count: 200),
+        ]
+    )
+    func textsHaveNoType(text: String) {
+        #expect(FileType.detect(in: Data(text.utf8)) == nil)
+    }
+
+    @Test("only a file with the trailer of a disk image is one")
+    func diskImages() throws {
+        let image = try Fixtures.data(named: "fixture.dmg")
+        #expect(FileType.detect(in: image)?.type == .dmg)
+        // Data that zlib compressed can start with the same two bytes
+        #expect(FileType.detect(in: image.dropLast(512)) == nil)
+        #expect(FileType.detect(in: Data([0x78, 0x01])) == nil)
+    }
+
+    @Test("detects programs with any start of their code")
+    func programs() {
+        // Linux kernels for UEFI have code in the first bytes, and the offset of the PE header
+        let kernel = Data([0x4D, 0x5A, 0x00, 0x91]) + Data(count: 56) + Data([0x40, 0, 0, 0])
+        #expect(FileType.detect(in: kernel)?.type == .exe)
+        // An old program for DOS can have fewer bytes than that offset
+        let program = Data([0x4D, 0x5A, 0x1F, 0x00, 0x01, 0x00]) + Data(count: 25)
+        #expect(FileType.detect(in: program)?.type == .exe)
+    }
+
     // MARK: Cost
 
     @Test(
@@ -173,6 +252,12 @@ struct CheckTests {
         #expect(FileType.detect(in: tags + mp3)?.type == .mp3)
         #expect(FileType.detect(in: tags + Data("fLaC".utf8))?.type == .flac)
         #expect(FileType.detect(in: tags) == nil)
+    }
+
+    @Test("an ID3 footer needs a header before it")
+    func footerWithoutHeader() {
+        let footer = Data("3DI".utf8) + [4, 0, 0x10, 0, 0, 0, 20]
+        #expect(FileType.detect(in: footer + Data("fLaC".utf8)) == nil)
     }
 
     @Test("many ID3 headers do not make a detection read the whole file")

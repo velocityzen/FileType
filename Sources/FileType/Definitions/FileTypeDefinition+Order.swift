@@ -8,6 +8,7 @@ extension FileTypeDefinition {
     ///
     /// - In each list, an exact definition comes before a more general one. For example, JPEG-LS
     ///   comes before JPEG, and a Word document comes before a ZIP archive.
+    /// - ``tarArchives`` comes first, because such an archive can start with any text.
     /// - ``isoMedia`` comes early. These files start with the size of their first part, and the
     ///   bytes of a size can look like a short signature.
     /// - ``weakSignatures`` and ``mpegAudio`` come late, because files of other types can match
@@ -15,6 +16,7 @@ extension FileTypeDefinition {
     /// - ``discImages`` comes last. It needs one more read far from the start of the file, so only
     ///   files that nothing else matches have this cost.
     @ArrayBuilder<FileTypeDefinition> private static var ordered: [FileTypeDefinition] {
+        tarArchives
         images
         isoMedia
         zipArchives

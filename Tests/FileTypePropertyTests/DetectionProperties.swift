@@ -79,7 +79,9 @@
                     named: "size"
                 )
                 let fill = try tc.draw(.bytes(count: 1...16), named: "content")
-                let version = try tc.draw(.bytes(count: 3...3), named: "version")
+                let version =
+                    [UInt8(try tc.draw(.int(in: 1...0x1F), named: "version"))]
+                    + (try tc.draw(.bytes(count: 2...2), named: "revision and flags"))
                 // A signature far from the start of a file can be inside the header
                 let inside = try tc.draw(
                     .optional(.element(of: FileTypeDefinition.all)),

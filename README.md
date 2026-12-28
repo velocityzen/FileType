@@ -80,6 +80,7 @@ The library reads only the parts of a file that identify its type. Because of th
 | ZIP archives, and types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | The start, the list of entries at the end, and a small part of at most three entries |
 | PDF | The whole file in parts of 64 KB, because the text that identifies an Adobe Illustrator document can be anywhere |
 | PNG, TIFF and asar | The start, and the headers that the start points to |
+| Apple disk images | The start, and the last 512 bytes |
 | ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
 
 If the list of entries in a ZIP archive is larger than about 16 MB, the type is `zip`.
@@ -134,8 +135,9 @@ The parameter `matching:` is optional.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, TIFF, PDF, ZIP and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, TIFF, PDF, ZIP, DMG and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
+- If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types

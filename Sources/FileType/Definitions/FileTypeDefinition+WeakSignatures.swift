@@ -56,11 +56,13 @@ extension FileTypeDefinition {
                 AllOf {
                     Text("G", at: 0)
                     Text("G", at: 188)
+                    Text("G", at: 376)
                 }
                 // On a Blu-ray disc, each packet has four more bytes in front
                 AllOf {
                     Text("G", at: 4)
                     Text("G", at: 196)
+                    Text("G", at: 388)
                 }
             }
         }
@@ -80,7 +82,7 @@ extension FileTypeDefinition {
         FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarType(of:)) {
             Size(512 ... .max)
         } types: {
-            FileType(type: .tar, ext: "tar", mime: "application/x-tar")
+            tar
         }
     }
 }

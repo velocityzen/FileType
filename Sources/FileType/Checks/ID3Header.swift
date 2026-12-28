@@ -13,15 +13,23 @@ extension ByteSection {
     ///
     /// - Returns: The content, or `nil` if the file does not start with a complete ID3 header.
     func contentAfterID3Headers() -> Result<ByteSection?, ByteReaderError> {
-        contentAfterID3Parts(upTo: maximumID3PartCount)
+        contentAfterID3Part(remaining: maximumID3PartCount) { $0.id3HeaderSize }
     }
 
-    private func contentAfterID3Parts(upTo count: Int) -> Result<ByteSection?, ByteReaderError> {
-        decode(at: 0, upTo: id3PartHeaderSize) { header in header.id3PartSize }
+    /// Skips one header or footer, and then all headers and footers that follow it.
+    private func contentAfterID3Part(
+        remaining count: Int,
+        size partSize: (RawSpan) -> Int?
+    ) -> Result<ByteSection?, ByteReaderError> {
+        decode(at: 0, upTo: id3PartHeaderSize) { start in partSize(start) }
             .map { part in part.flatMap { count > 0 && $0 <= size ? $0 : nil } }
             .mapFound(section(from:))
             .flatMapFound { content in
-                content.contentAfterID3Parts(upTo: count - 1).map { $0 ?? content }
+                // A footer is only possible after a header
+                content.contentAfterID3Part(remaining: count - 1) {
+                    $0.id3HeaderSize ?? $0.id3FooterSize
+                }
+                .map { $0 ?? content }
             }
     }
 }
@@ -32,12 +40,16 @@ private let id3Header: Signature = "ID3"
 private let id3Footer: Signature = "3DI"
 
 extension RawSpan {
-    /// The size of the ID3 header or footer at the start of the span, or `nil` if there is none.
-    fileprivate var id3PartSize: Int? {
-        if id3Footer.matches(self) {
-            return id3PartHeaderSize
-        }
-        guard id3Header.matches(self), let size = integer(UInt32.self, at: 6, order: .bigEndian)
+    /// The size of the ID3 footer at the start of the span, or `nil` if there is none.
+    fileprivate var id3FooterSize: Int? {
+        id3Footer.matches(self) ? id3PartHeaderSize : nil
+    }
+
+    /// The size of the ID3 header at the start of the span, or `nil` if there is none.
+    fileprivate var id3HeaderSize: Int? {
+        // The version is a small number, but a text or the name of a file can go on with a letter
+        guard id3Header.matches(self), let version = integer(UInt8.self, at: 3, order: .bigEndian),
+            (1..<0x20).contains(version), let size = integer(UInt32.self, at: 6, order: .bigEndian)
         else {
             return nil
         }

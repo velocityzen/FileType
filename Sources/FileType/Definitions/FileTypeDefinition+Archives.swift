@@ -1,8 +1,31 @@
 extension FileTypeDefinition {
+    /// Tar archives.
+    static let tar = FileType(type: .tar, ext: "tar", mime: "application/x-tar")
+
+    /// Tar archives with a signature.
+    ///
+    /// An archive starts with the name of its first file, and this name can look like the signature
+    /// of any other type.
+    @ArrayBuilder<FileTypeDefinition> static var tarArchives: [FileTypeDefinition] {
+        FileTypeDefinition(reads: .prefix(tarHeaderSize), check: tarType(of:)) {
+            Text("ustar", at: 257)
+        } types: {
+            tar
+        }
+    }
+
     /// Archives, compressed files, disk images and packages.
     @ArrayBuilder<FileTypeDefinition> static var archives: [FileTypeDefinition] {
         FileTypeDefinition(.gz, ext: "gz", mime: "application/gzip") { [0x1F, 0x8B, 0x08] }
-        FileTypeDefinition(.bz2, ext: "bz2", mime: "application/x-bzip2") { "BZh" }
+        FileTypeDefinition(.bz2, ext: "bz2", mime: "application/x-bzip2") {
+            "BZh"
+            Byte(0x31...0x39, at: 3)
+            AnyOf {
+                Binary([0x31, 0x41, 0x59, 0x26, 0x53, 0x59], at: 4)
+                // An empty file has only the end of the data
+                Binary([0x17, 0x72, 0x45, 0x38, 0x50, 0x90], at: 4)
+            }
+        }
         FileTypeDefinition(.xz, ext: "xz", mime: "application/x-xz") {
             [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00]
         }
@@ -21,7 +44,11 @@ extension FileTypeDefinition {
             Text("debian-binary", at: 8)
         }
         FileTypeDefinition(.ar, ext: "ar", mime: "application/x-unix-archive") { "!<arch>" }
-        FileTypeDefinition(.arj, ext: "arj", mime: "application/x-arj") { [0x60, 0xEA] }
+        FileTypeDefinition(.arj, ext: "arj", mime: "application/x-arj") {
+            [0x60, 0xEA]
+            // The header has 2,600 bytes at most
+            Byte(0...0x0A, at: 3)
+        }
         FileTypeDefinition(reads: .fullFile, check: asarType(of:)) {
             [0x04, 0x00, 0x00, 0x00]
         } types: {
@@ -54,8 +81,10 @@ extension FileTypeDefinition {
         FileTypeDefinition(.crx, ext: "crx", mime: "application/x-google-chrome-extension") {
             "Cr24"
         }
-        FileTypeDefinition(.dmg, ext: "dmg", mime: "application/x-apple-diskimage") {
+        FileTypeDefinition(reads: .fullFile, check: diskImageType(of:)) {
             [0x78, 0x01]
+        } types: {
+            FileType(type: .dmg, ext: "dmg", mime: "application/x-apple-diskimage")
         }
         FileTypeDefinition(.lz, ext: "lz", mime: "application/x-lzip") { "LZIP" }
         FileTypeDefinition(.lz4, ext: "lz4", mime: "application/x-lz4") {

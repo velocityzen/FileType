@@ -1,7 +1,9 @@
 extension FileTypeDefinition {
     /// Databases, scientific data, drawings and 3D models.
     @ArrayBuilder<FileTypeDefinition> static var data: [FileTypeDefinition] {
-        FileTypeDefinition(.sql, ext: "sqlite", mime: "application/x-sqlite3") { "SQLi" }
+        FileTypeDefinition(.sql, ext: "sqlite", mime: "application/x-sqlite3") {
+            "SQLite format 3\0"
+        }
         FileTypeDefinition(.parquet, ext: "parquet", mime: "application/vnd.apache.parquet") {
             AnyOf {
                 "PAR1"
