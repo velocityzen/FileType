@@ -385,7 +385,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case ttf
     /// A vCard contact.
     case vcf
-    /// A Microsoft Visio drawing.
+    /// A Microsoft Visio drawing, template or stencil without macros.
     case vsdx
     /// Creative Voice audio.
     case voc

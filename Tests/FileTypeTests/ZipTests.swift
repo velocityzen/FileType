@@ -204,6 +204,18 @@ struct ZipTests {
         }
     }
 
+    @Test(
+        "a Visio template or stencil has the type of a drawing, but not if it has macros",
+        arguments: ["drawing", "template", "stencil"]
+    )
+    func visioFiles(form: String) {
+        let type = { (mainPart: String) in
+            FileType.detect(in: ZipArchive([Self.contentTypes(mainPart)]).bytes)?.type
+        }
+        #expect(type("application/vnd.ms-visio.\(form).main+xml") == .vsdx)
+        #expect(type("application/vnd.ms-visio.\(form).macroEnabled.main+xml") == .zip)
+    }
+
     @Test("the type of the main part of a 3MF model is more exact than the other entries")
     func mainPartOfAModel() {
         let types = Self.contentTypes("application/vnd.ms-package.3dmanufacturing-3dmodel+xml")

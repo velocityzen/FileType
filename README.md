@@ -341,7 +341,7 @@ The parameter `matching:` is optional.
 - [`ttf`](https://en.wikipedia.org/wiki/TrueType) - TrueType font
 - [`vcf`](https://en.wikipedia.org/wiki/VCard) - vCard contact
 - [`voc`](https://wiki.multimedia.cx/index.php/Creative_Voice) - Creative Voice audio
-- [`vsdx`](https://en.wikipedia.org/wiki/Microsoft_Visio#File_formats) - Microsoft Visio drawing
+- [`vsdx`](https://en.wikipedia.org/wiki/Microsoft_Visio#File_formats) - Microsoft Visio drawing, template or stencil without macros
 - [`vtt`](https://en.wikipedia.org/wiki/WebVTT) - Web Video Text Tracks (WebVTT) subtitles
 - [`wasm`](https://en.wikipedia.org/wiki/WebAssembly) - WebAssembly module
 - [`wav`](https://en.wikipedia.org/wiki/WAV) - Waveform (WAV) audio, also in the forms RF64 and BW64 for files larger than 4 GB

@@ -131,11 +131,15 @@ extension FileTypeDefinition {
             mime: "application/vnd.ms-powerpoint.template.macroenabled.12",
             also: "application/vnd.ms-powerpoint.template.macroenabled"
         )
+        // A drawing, a template or a stencil. The forms with macros have no type here, because the
+        // type vsdx says nothing about the macros.
         Kind(
             document: .vsdx,
             ext: "vsdx",
             mime: "application/vnd.visio",
-            also: "application/vnd.ms-visio.drawing"
+            also: "application/vnd.ms-visio.drawing",
+            "application/vnd.ms-visio.template",
+            "application/vnd.ms-visio.stencil"
         )
 
         // A 3MF model contains the type of its main part, but not its own MIME type
