@@ -333,7 +333,7 @@ The parameter `matching:` is optional.
 - [`vsdx`](https://en.wikipedia.org/wiki/Microsoft_Visio#File_formats) - Microsoft Visio drawing
 - [`vtt`](https://en.wikipedia.org/wiki/WebVTT) - Web Video Text Tracks (WebVTT) subtitles
 - [`wasm`](https://en.wikipedia.org/wiki/WebAssembly) - WebAssembly module
-- [`wav`](https://en.wikipedia.org/wiki/WAV) - Waveform (WAV) audio
+- [`wav`](https://en.wikipedia.org/wiki/WAV) - Waveform (WAV) audio, also in the forms RF64 and BW64 for files larger than 4 GB
 - [`webm`](https://en.wikipedia.org/wiki/WebM) - WebM video
 - [`webp`](https://en.wikipedia.org/wiki/WebP) - WebP image ([image details](https://freewebptojpg.com/mime/image/webp))
 - [`woff`](https://en.wikipedia.org/wiki/Web_Open_Font_Format) - Web Open Font Format (WOFF) font

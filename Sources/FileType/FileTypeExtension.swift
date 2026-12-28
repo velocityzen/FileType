@@ -382,7 +382,7 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case vtt
     /// A WebAssembly module.
     case wasm
-    /// Waveform (WAV) audio.
+    /// Waveform (WAV) audio, also in the forms RF64 and BW64 for files larger than 4 GB.
     case wav
     /// WebM video.
     case webm

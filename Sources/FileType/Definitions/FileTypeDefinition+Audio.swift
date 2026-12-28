@@ -5,7 +5,15 @@ extension FileTypeDefinition {
     /// Audio files and music modules.
     @ArrayBuilder<FileTypeDefinition> static var audio: [FileTypeDefinition] {
         FileTypeDefinition(.flac, ext: "flac", mime: "audio/x-flac") { "fLaC" }
-        FileTypeDefinition(.wav, ext: "wav", mime: "audio/vnd.wave") { .riff("WAVE") }
+        FileTypeDefinition(.wav, ext: "wav", mime: "audio/vnd.wave") {
+            Text("WAVE", at: 8)
+            AnyOf {
+                "RIFF"
+                // Files that can be larger than 4 GB have one of these names
+                "RF64"
+                "BW64"
+            }
+        }
         // Some images and other audio formats also start with FORM
         FileTypeDefinition(.aif, ext: "aif", mime: "audio/aiff") {
             "FORM"
