@@ -396,6 +396,13 @@ struct FileTypeTests {
         #expect((FileType.detect(in: data, matching: .video) != nil) == (group == .video))
     }
 
+    @Test("an old QuickTime file can start with unused space", arguments: ["free", "skip", "wide"])
+    func detectsUnusedSpaceBeforeAMovie(name: String) {
+        let space = Data([0, 0, 0, 16]) + Data(name.utf8) + Data(count: 8)
+        let movie = Data([0, 0, 0, 8]) + Data("moov".utf8)
+        #expect(FileType.detect(in: space + movie)?.type == .mov)
+    }
+
     @Test(
         "an image with the short header has the format of its content after the brand",
         arguments: [

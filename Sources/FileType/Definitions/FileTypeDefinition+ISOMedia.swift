@@ -32,6 +32,7 @@ extension FileTypeDefinition {
                     Byte(0...8, at: 0)
                     AnyOf {
                         Text("free", at: 4)
+                        Text("skip", at: 4)
                         Text("wide", at: 4)
                     }
                 }

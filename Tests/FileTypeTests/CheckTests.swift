@@ -211,7 +211,8 @@ struct CheckTests {
             "GIF is an image format. The most common version is GIF89a.",
             "MZ is short for Mark Zbikowski, who worked on this format for many years.",
             "BZh is the start of a file.", "%!TEX root = main.tex\n\\section{A}",
-            "The free encyclopedia", "The wide river", "MAC addresses have 48 bits.",
+            "The free encyclopedia", "The wide river", "And skip this part.",
+            "MAC addresses have 48 bits.",
             "SQLite is a small database.", "`가나다` is a text in Korean.",
             "G" + String(repeating: "a", count: 187) + "G is not a video."
                 + String(repeating: "a", count: 200),
