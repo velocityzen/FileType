@@ -103,16 +103,16 @@ extension FileType {
     /// reader must have all bytes of the file. For the first part of a file, use ``detect(in:)``.
     ///
     /// The reads count against the limit of the reader. `ByteReader.defaultLimit` is enough for all
-    /// types. With a lower limit, the type can be `nil` although the library knows it. In the example,
-    /// `limited(to:)` gives the parser a limit of its own, and it keeps the bytes that are already
-    /// loaded.
+    /// types. With a lower limit, the type can be `nil` or too general. For example, a DOCX file can
+    /// have the type ZIP. In the example above, `limited(to:)` gives the parser a limit of its own,
+    /// and it keeps the bytes that are already loaded.
     ///
     /// - Parameters:
     ///   - reader: A reader of a whole file.
     ///   - groups: The MIME groups to look for, or `nil` to look for all types. If the array is
     ///     empty, the type is always `nil`.
     /// - Returns: The type, or `nil` if the library does not know it. If the reader cannot get the
-    ///   bytes, or its limit is already used up, the result is the failure of the reader.
+    ///   bytes, or its limit is too low to start the search, the result is the failure of the reader.
     public static func read(
         from reader: ByteReader,
         matching groups: [FileTypeMIMEGroup]? = nil
