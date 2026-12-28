@@ -10,6 +10,10 @@
 /// FileType.all(for: .mp3).map(\.mime)  // ["audio/mpeg"]
 /// FileType.dataRequirement(for: .docx)  // .fullFile
 /// ```
+///
+/// A later version can add cases. If you use a `switch` over this enumeration, add an
+/// `@unknown default` case, so that your code still compiles then.
+@nonexhaustive
 public enum FileTypeExtension: CaseIterable, Sendable {
     /// Advanced Audio Coding (AAC) audio.
     case aac

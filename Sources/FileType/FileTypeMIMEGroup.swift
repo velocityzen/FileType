@@ -8,6 +8,10 @@
 ///
 /// - Note: Only the MIME type decides the group. For example, the MIME type of a DICOM image is
 ///   `application/dicom`, so it is in the group ``application``.
+///
+/// A later version can add cases. If you use a `switch` over this enumeration, add an
+/// `@unknown default` case, so that your code still compiles then.
+@nonexhaustive
 public enum FileTypeMIMEGroup: String, CaseIterable, Sendable {
     /// Documents, archives, programs and other files that have no group of their own.
     case application

@@ -135,6 +135,7 @@ The parameter `matching:` is optional.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
 - If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, TIFF, PDF, ZIP and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types
