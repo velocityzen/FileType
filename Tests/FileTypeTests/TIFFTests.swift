@@ -30,10 +30,34 @@ struct TIFFTests {
         #expect(type(tags, order, images: [Self.sensorData]) == .dng)
     }
 
-    @Test("a big-endian file with the tag for printers is not from a Sony camera")
+    @Test("an image from a Sony camera has the name of the company and the tag for printers")
     func arw() {
-        #expect(type([Self.printImageMatching], .littleEndian) == .arw)
-        #expect(type([Self.printImageMatching], .bigEndian) == .tif)
+        let tags = [TIFFSample.Tag.text(271, "SONY"), Self.printImageMatching]
+        #expect(type(tags, .littleEndian) == .arw)
+        // The end of the text can be missing, and then the text is in the tag itself
+        let shortText = TIFFSample.Tag(number: 271, type: 2, count: 4, 0x594E_4F53)
+        #expect(type([shortText, Self.printImageMatching], .littleEndian) == .arw)
+        // The raw images of Sony cameras are little-endian, so a program made this image
+        #expect(type(tags, .bigEndian) == .tif)
+        #expect(type([.text(271, "SONY")], .littleEndian) == .tif)
+    }
+
+    @Test(
+        "an image from another camera can also have the tag for printers",
+        arguments: ["OLYMPUS IMAGING CORP.", "CASIO COMPUTER CO.,LTD.", "PENTAX", "SON", ""],
+        bothOrders
+    )
+    func otherCompaniesWithTheTagForPrinters(make: String, order: ByteOrder) {
+        let tags = [TIFFSample.Tag.text(271, make), Self.printImageMatching]
+        #expect(type(tags, order) == .tif)
+        #expect(type([Self.printImageMatching], order) == .tif)
+    }
+
+    @Test("a raw image from a Pentax camera can have the tag for printers", arguments: bothOrders)
+    func pefWithTheTagForPrinters(order: ByteOrder) {
+        let name = TIFFSample.Tag.text(271, "PENTAX Corporation")
+        let tags = [.short(262, Self.sensorData), name, Self.printImageMatching]
+        #expect(type(tags, order) == .pef)
     }
 
     @Test("an image from a Nikon camera has the data of the sensor", arguments: bothOrders)

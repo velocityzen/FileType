@@ -47,7 +47,7 @@ private enum TIFFTag: UInt16 {
     case make = 271
     /// The offsets of more directories. Each one describes another form of the image.
     case subdirectories = 330
-    /// A tag for printers, which Sony cameras write.
+    /// A tag for printers, which Sony cameras and some others write.
     case printImageMatching = 50_341
     case dngVersion = 50_706
 }
@@ -84,13 +84,22 @@ private struct TIFFFile {
             if tags[.dngVersion] != nil {
                 return .success(.dng)
             }
-            // Images from Sony cameras are little-endian. In a big-endian file, this tag comes from
-            // another camera.
-            if tags[.printImageMatching] != nil, order == .littleEndian {
-                return .success(.sonyRaw)
-            }
-            return [pentaxFormat(of:), nikonFormat(of:)].firstValue { $0(tags) }
+            return [sonyFormat(of:), pentaxFormat(of:), nikonFormat(of:)].firstValue { $0(tags) }
         }
+    }
+
+    /// Returns the format of a raw image from a Sony camera, or `nil` if the image is not one.
+    ///
+    /// Cameras of other companies also write the tag for printers, for example in a TIFF image. The
+    /// raw images from Sony cameras are always little-endian.
+    private func sonyFormat(
+        of tags: [TIFFTag: TIFFValue]
+    ) -> Result<TIFF?, ByteReaderError> {
+        guard let make = tags[.make], tags[.printImageMatching] != nil, order == .littleEndian
+        else {
+            return .success(nil)
+        }
+        return hasText("SONY", in: make).map { $0 ? .sonyRaw : nil }
     }
 
     /// Returns the format of a raw image from a Pentax camera, or `nil` if the image is not one.
@@ -142,13 +151,13 @@ private struct TIFFFile {
         }
     }
 
-    /// Returns a Boolean value that indicates whether the value of a tag starts with a text of more
-    /// than four characters.
+    /// Returns a Boolean value that indicates whether the value of a tag starts with a text.
     private func hasText(_ text: String, in value: TIFFValue) -> Result<Bool, ByteReaderError> {
         guard value.count >= text.utf8.count else {
             return .success(false)
         }
-        return offset(in: bytes, at: value.place)
+        // A text of up to four characters is in the tag itself
+        return (value.count > 4 ? offset(in: bytes, at: value.place) : .success(value.place))
             .flatMap { bytes.read(at: $0, count: text.utf8.count) }
             .map { $0.elementsEqual(text.utf8) }
     }

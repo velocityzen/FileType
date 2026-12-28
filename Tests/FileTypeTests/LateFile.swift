@@ -40,7 +40,7 @@ extension LateFile {
         LateFile(
             testDescription: "ARW with its directory at the end",
             type: .arw,
-            bytes: tiff(tag: 50_341)
+            bytes: sonyRaw()
         ),
         LateFile(
             testDescription: "WebM with unused space in its header",
@@ -92,6 +92,15 @@ extension LateFile {
     private static func tiff(tag: UInt16) -> Data {
         Data([0x49, 0x49, 0x2A, 0, 0xD8, 0x07, 0, 0]) + padding(2_000)
             + [1, 0, UInt8(tag & 0xFF), UInt8(tag >> 8)] + padding(10)
+    }
+
+    /// A raw image from a Sony camera, with 2,000 bytes of pixels before a directory with two tags:
+    /// the name of the company at offset 2,038, and the tag for printers.
+    private static func sonyRaw() -> Data {
+        let make: [UInt8] = [0x0F, 0x01, 2, 0, 5, 0, 0, 0, 0xF6, 0x07, 0, 0]
+        let printImageMatching: [UInt8] = [0xA5, 0xC4, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        return Data([0x49, 0x49, 0x2A, 0, 0xD8, 0x07, 0, 0]) + padding(2_000)
+            + [2, 0] + make + printImageMatching + padding(4) + Data("SONY\0".utf8)
     }
 
     /// An EBML header with 1,500 unused bytes before the document type.
