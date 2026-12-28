@@ -274,6 +274,31 @@ struct CheckTests {
         #expect(FileType.detect(in: Data([0x78, 0x01])) == nil)
     }
 
+    @Test(
+        "an icon or a cursor has 1 to 255 images",
+        arguments: [
+            ([1, 0], true), ([6, 0], true), ([255, 0], true),
+            // The offset of the data in a resource file, as a big-endian number
+            ([0, 0], false), ([0, 2], false), ([1, 2], false), ([], false), ([1], false),
+        ] as [([UInt8], Bool)]
+    )
+    func icons(number: [UInt8], isImage: Bool) {
+        let rest = number.count == 2 ? Data([0x10, 0x10]) + Data(count: 20) : Data()
+        let icon = Data([0, 0, 1, 0] + number) + rest
+        let cursor = Data([0, 0, 2, 0] + number) + rest
+        #expect(FileType.detect(in: icon)?.type == (isImage ? .ico : nil))
+        #expect(FileType.detect(in: cursor)?.type == (isImage ? .cur : nil))
+    }
+
+    @Test("a resource file is not an icon")
+    func resourceFile() {
+        // The offsets and the sizes of the data and of the map, and then space for the system
+        let header = [0x100, 0x210, 0x110, 0x8F].reduce(Data()) { data, number in
+            data + withUnsafeBytes(of: UInt32(number).bigEndian) { Data($0) }
+        }
+        #expect(FileType.detect(in: header + Data(count: 655)) == nil)
+    }
+
     @Test("detects programs with any start of their code")
     func programs() {
         // Linux kernels for UEFI have code in the first bytes, and the offset of the PE header

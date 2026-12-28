@@ -41,8 +41,18 @@ extension FileTypeDefinition {
                 [0x00, 0x00, 0x01, 0xB3]
             }
         }
-        FileTypeDefinition(.ico, ext: "ico", mime: "image/x-icon") { [0x00, 0x00, 0x01, 0x00] }
-        FileTypeDefinition(.cur, ext: "cur", mime: "image/x-icon") { [0x00, 0x00, 0x02, 0x00] }
+        // The next two bytes are the number of images, which is 1 to 255. A resource file of the
+        // classic Mac OS can start with the same four bytes, but zero comes after them.
+        FileTypeDefinition(.ico, ext: "ico", mime: "image/x-icon") {
+            [0x00, 0x00, 0x01, 0x00]
+            Byte(1...0xFF, at: 4)
+            Byte(0...0, at: 5)
+        }
+        FileTypeDefinition(.cur, ext: "cur", mime: "image/x-icon") {
+            [0x00, 0x00, 0x02, 0x00]
+            Byte(1...0xFF, at: 4)
+            Byte(0...0, at: 5)
+        }
         FileTypeDefinition(.icc, ext: "icc", mime: "application/vnd.iccprofile") {
             Text("acsp", at: 36)
         }
