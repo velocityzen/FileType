@@ -19,12 +19,13 @@ extension FileType {
     /// - Parameter data: The bytes of the file.
     /// - Returns: The type, or `nil` if the library does not know it.
     public static func detect(in data: Data) -> FileType? {
-        detect(in: data, using: FileTypeDefinition.all)
+        type(ofBytesIn: data, matching: nil)
     }
 
     /// Returns the type of a file from its bytes, if the type is in a MIME group.
     ///
-    /// The search is faster than a search for all types, because it skips the other groups:
+    /// If the type of the file is in another group, the result is `nil`. For such a file, the search
+    /// is usually faster than a search for all types:
     ///
     /// ```swift
     /// guard let image = FileType.detect(in: data, matching: .image) else {
@@ -42,7 +43,8 @@ extension FileType {
 
     /// Returns the type of a file from its bytes, if the type is in one of several MIME groups.
     ///
-    /// The search is faster than a search for all types, because it skips the other groups:
+    /// If the type of the file is in another group, the result is `nil`. For such a file, the search
+    /// is usually faster than a search for all types:
     ///
     /// ```swift
     /// let media = FileType.detect(in: data, matching: [.audio, .video])
@@ -53,14 +55,14 @@ extension FileType {
     ///   - groups: The MIME groups to look for. If the array is empty, the result is `nil`.
     /// - Returns: The type, or `nil` if the library finds no type in the groups.
     public static func detect(in data: Data, matching groups: [FileTypeMIMEGroup]) -> FileType? {
-        detect(in: data, using: FileTypeDefinition.definitions(for: groups))
+        type(ofBytesIn: data, matching: groups)
     }
 
-    private static func detect(
-        in data: Data,
-        using definitions: [FileTypeDefinition]
+    private static func type(
+        ofBytesIn data: Data,
+        matching groups: [FileTypeMIMEGroup]?
     ) -> FileType? {
-        switch definitions.type(of: ByteSection(ByteReader(data))) {
+        switch type(of: ByteReader(data), matching: groups) {
             case .success(let type): type
             // Bytes in memory are always readable
             case .failure: nil

@@ -22,6 +22,12 @@ struct FileTests {
         }
     }
 
+    @Test("a photo is not a video")
+    func photoInTheGroupOfVideos() {
+        let photo = Fixtures.url(named: "fixture-heic.heic")
+        #expect(FileType.read(from: photo, matching: [.audio, .video]) == .success(nil))
+    }
+
     @Test("a file handle keeps its offset, and the detection starts at the start of the file")
     func offsetOfAHandle() throws {
         let fileHandle = try FileHandle(forReadingFrom: image)

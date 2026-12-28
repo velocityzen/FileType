@@ -36,6 +36,21 @@ struct CheckTests {
         #expect(FileType.detect(in: pdf(size: size))?.type == .pdf)
     }
 
+    @Test("a search for images does not search a PDF to its end")
+    func imagesInAPDF() {
+        let bytes = Array(pdf(size: 1_000_000))
+        var readBytes = 0
+        let reader = ByteReader(size: bytes.count) { span, offset in
+            readBytes += span.freeCapacity
+            for index in offset..<offset + span.freeCapacity {
+                span.append(bytes[index])
+            }
+            return .success(())
+        }
+        #expect(FileTypeDefinition.type(of: ByteSection(reader), in: [.image]) == .success(nil))
+        #expect(readBytes < 4_096)
+    }
+
     // MARK: PNG
 
     @Test(

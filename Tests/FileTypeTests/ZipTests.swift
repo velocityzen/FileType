@@ -45,11 +45,25 @@ struct ZipTests {
         #expect(entries.map(\.name) == ["a.txt"])
     }
 
-    @Test("an archive can have 2,048 entries, but not more")
-    func numberOfEntries() {
-        let archive = { (count: Int) in ZipArchive((0..<count).map { .init("\($0)") }) }
-        #expect((try? zipEntries(in: section(archive(2_048))).get())?.count == 2_048)
-        #expect(zipEntries(in: section(archive(2_049))) == .failure(.readLimitExceeded))
+    @Test("the number of entries does not hide the type", arguments: [2_049, 65_535])
+    func numberOfEntries(count: Int) throws {
+        // The names in a Java archive have about 60 characters
+        let folder = "com/example/library/internal/generated/model/"
+        let classes = (1..<count).map { ZipArchive.Entry(folder + "Class\($0).class") }
+        // The entry that decides the type is the last one
+        let archive = ZipArchive(classes + [.init("META-INF/MANIFEST.MF")]).bytes
+        let entries = try zipEntries(in: ByteSection(ByteReader(archive))).get()
+        #expect(entries.count == count)
+        #expect(FileType.detect(in: archive)?.type == .jar)
+    }
+
+    @Test("the read limit also limits the names of the entries")
+    func sizeOfTheDirectory() {
+        // The names of 300 entries have more than 16 MB
+        let name = String(repeating: "a", count: 65_535)
+        let archive = ZipArchive(Array(repeating: .init(name), count: 300)).bytes
+        #expect(zipEntries(in: ByteSection(ByteReader(archive))) == .failure(.readLimitExceeded))
+        #expect(FileType.detect(in: archive)?.type == .zip)
     }
 
     @Test("an archive without its end has no directory")

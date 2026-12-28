@@ -1,4 +1,5 @@
 import Bytes
+import FP
 import Foundation
 
 /// A file in a ZIP archive, as the directory at the end of the archive describes it.
@@ -15,24 +16,21 @@ struct ZipEntry: Equatable {
     let localHeaderOffset: Int
 }
 
-/// The largest number of entries to read. The type of an archive with more entries is `zip`.
-private let maximumEntryCount = 2_048
-
 /// Returns the entries of a ZIP archive.
 ///
 /// This function reads only the directory at the end of the archive, which lists all entries. It
 /// does not read the content of the entries.
 ///
+/// The number of entries has no limit of its own. The read limit is enough for 65,535 entries, the
+/// largest number in this kind of directory, if their names have fewer than about 190 bytes.
+///
 /// - Parameter archive: The archive to read.
 /// - Returns: The entries, in the order of the directory. If the archive has no directory, the
-///   result is the failure ``ByteReaderError/damaged``. If the archive has too many entries, the
-///   result is the failure ``ByteReaderError/readLimitExceeded``.
+///   result is the failure ``ByteReaderError/damaged``. If the directory is too large, the result
+///   is the failure ``ByteReaderError/readLimitExceeded``.
 func zipEntries(in archive: ByteSection) -> Result<[ZipEntry], ByteReaderError> {
     zipDirectory(in: archive).flatMap { directory in
-        guard directory.entryCount <= maximumEntryCount else {
-            return .failure(.readLimitExceeded)
-        }
-        return unfold(from: (offset: directory.offset, remaining: directory.entryCount)) { state in
+        unfold(from: (offset: directory.offset, remaining: directory.entryCount)) { state in
             state.remaining == 0
                 ? .success(nil)
                 : zipEntry(at: state.offset, in: archive).map { entry, next in

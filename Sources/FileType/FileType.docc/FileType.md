@@ -30,7 +30,7 @@ The library reads only the parts of a file that identify its type. Because of th
 
 ### Limit the search to some types
 
-If you know what you are looking for, pass one or more MIME groups. A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. The search is then faster, and it returns only types in these groups:
+If you know what you are looking for, pass one or more MIME groups. A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. The result is then `nil` if the type of the file is not in these groups. For such a file, the search is usually faster:
 
 ```swift
 let image = FileType.detect(in: data, matching: .image)

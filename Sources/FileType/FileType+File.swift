@@ -21,8 +21,8 @@ extension FileType {
     /// ZIP archive, the function also reads the list of entries at the end. It searches a PDF file
     /// to its end, in small parts.
     ///
-    /// If you know what you are looking for, pass one or more MIME groups. The search is then
-    /// faster, and it returns only types in these groups:
+    /// If you know what you are looking for, pass one or more MIME groups. The result is then `nil`
+    /// if the type of the file is not in these groups. For such a file, the search is usually faster:
     ///
     /// ```swift
     /// let media = FileType.read(from: url, matching: [.audio, .video])
@@ -80,11 +80,13 @@ extension FileType {
             .flatMap { reader in type(of: reader, matching: groups) }
     }
 
-    private static func type(
+    /// Returns the type of a file that a reader gives.
+    static func type(
         of reader: ByteReader,
         matching groups: [FileTypeMIMEGroup]?
     ) -> Result<FileType?, ByteReaderError> {
-        (groups.map(FileTypeDefinition.definitions(for:)) ?? FileTypeDefinition.all)
-            .type(of: ByteSection(reader))
+        let file = ByteSection(reader)
+        return groups.map { FileTypeDefinition.type(of: file, in: $0) }
+            ?? FileTypeDefinition.all.type(of: file)
     }
 }

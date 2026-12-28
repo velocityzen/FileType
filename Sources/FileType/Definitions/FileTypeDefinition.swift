@@ -117,16 +117,6 @@ extension FileTypeDefinition {
         }
     }
 
-    /// Returns a definition that finds only the types that satisfy a condition.
-    ///
-    /// - Parameter isIncluded: A closure that returns `true` for each type to keep.
-    /// - Returns: The new definition, or `nil` if no type is left.
-    func limited(toTypesWhere isIncluded: (FileType) -> Bool) -> FileTypeDefinition? {
-        let types = types.filter(isIncluded)
-        return types.isEmpty
-            ? nil : FileTypeDefinition(types: types, signature: signature, decision: decision)
-    }
-
     /// Returns the type of a file that has the signature of the definition.
     ///
     /// A file can have the correct signature and be damaged after it. The result is then `nil`, so
@@ -173,5 +163,80 @@ extension [FileTypeDefinition] {
             return .success(nil)
         }
         .flatMap(\.self)
+    }
+}
+
+extension FileTypeDefinition {
+    /// Returns the type of a file if it is in one of the MIME groups.
+    ///
+    /// The result is the type that a search with all definitions finds, or `nil` if that type is
+    /// not in the groups. For example, a HEIC image also matches the general definition of MP4, but
+    /// a search for videos does not find it.
+    ///
+    /// This function first uses only the definitions that can find a type in the groups. If one of
+    /// them finds such a type, the function also uses the other definitions that come before it. So
+    /// a file that is not in the groups rarely needs more than its first bytes.
+    ///
+    /// - Parameters:
+    ///   - file: The file to read.
+    ///   - groups: The MIME groups to look for.
+    /// - Returns: The type, or `nil` if the type is not known or not in the groups. The result is a
+    ///   failure only if the system cannot read the file.
+    static func type(
+        of file: ByteSection,
+        in groups: [FileTypeMIMEGroup]
+    ) -> Result<FileType?, ByteReaderError> {
+        file.contentAfterID3Header()
+            .flatMap { content in firstMatch(in: content ?? file, groups: groups) }
+    }
+
+    /// Returns the type from the first definition that matches the start of a file, if it is in one
+    /// of the MIME groups.
+    private static func firstMatch(
+        in file: ByteSection,
+        groups: [FileTypeMIMEGroup]
+    ) -> Result<FileType?, ByteReaderError> {
+        file.decode(at: 0, upTo: longestSignatureLength) { start in
+            // These are loops because a closure cannot capture the span
+            for position in positions(for: groups) where all[position].signature.matches(start) {
+                switch all[position].type(of: file) {
+                    case .success(nil): continue
+                    case .success(let type?) where groups.contains(type.mimeGroup):
+                        return hasOtherType(file, start: start, before: position, groups: groups)
+                            .map { $0 ? nil : type }
+                    // The file has a type in another group
+                    case .success: return .success(nil)
+                    case .failure(let error): return .failure(error)
+                }
+            }
+            return .success(nil)
+        }
+        .flatMap(\.self)
+    }
+
+    /// Returns a Boolean value that indicates whether an earlier definition finds a type that is
+    /// not in the MIME groups.
+    ///
+    /// - Parameters:
+    ///   - file: The file to read.
+    ///   - start: The first bytes of the file.
+    ///   - position: The position in ``all`` of the definition that found a type in the groups. The
+    ///     earlier definitions for types in the groups did not match the file.
+    ///   - groups: The MIME groups to look for.
+    private static func hasOtherType(
+        _ file: ByteSection,
+        start: RawSpan,
+        before position: Int,
+        groups: [FileTypeMIMEGroup]
+    ) -> Result<Bool, ByteReaderError> {
+        for definition in all[..<position]
+        where definition.signature.matches(start) && !definition.canFindType(in: groups) {
+            switch definition.type(of: file) {
+                case .success(nil): continue
+                case .success: return .success(true)
+                case .failure(let error): return .failure(error)
+            }
+        }
+        return .success(false)
     }
 }

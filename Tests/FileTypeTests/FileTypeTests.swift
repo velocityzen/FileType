@@ -314,6 +314,44 @@ struct FileTypeTests {
         #expect(FileType.detect(in: documentData, matching: .application)?.type == .docx)
     }
 
+    @Test(
+        "a search in some groups gives the type of the file or none",
+        arguments: Fixtures.names
+    )
+    func groupsDoNotChangeTheType(name: String) throws {
+        let data = try Fixtures.data(named: name)
+        let type = FileType.detect(in: data)
+        for groups in FileTypeMIMEGroup.allCases.map({ [$0] }) + [[.audio, .video], []] {
+            let expected = type.flatMap { groups.contains($0.mimeGroup) ? $0 : nil }
+            #expect(FileType.detect(in: data, matching: groups) == expected, "\(groups)")
+        }
+    }
+
+    @Test(
+        "a file with a brand of another group is no MP4 video",
+        arguments: [
+            ("heic", .image), ("avif", .image), ("crx ", .image), ("M4A ", .audio),
+            ("isom", .video),
+        ] as [(String, FileTypeMIMEGroup)]
+    )
+    func groupOfABrand(brand: String, group: FileTypeMIMEGroup) {
+        let data = Data([0, 0, 0, 24]) + Data("ftyp\(brand)".utf8) + Data(count: 12)
+        #expect(FileType.detect(in: data, matching: group)?.mimeGroup == group)
+        #expect((FileType.detect(in: data, matching: .video) != nil) == (group == .video))
+    }
+
+    @Test("states a prefix for a group only if it is enough", arguments: Fixtures.names)
+    func statesASufficientPrefixForAGroup(name: String) throws {
+        let data = try Fixtures.data(named: name)
+        // For a file with an ID3 header, the prefix is not enough
+        guard let type = FileType.detect(in: data), !data.starts(with: Data("ID3".utf8)),
+            case .prefix(let count) = FileType.dataRequirement(for: type.mimeGroup)
+        else {
+            return
+        }
+        #expect(FileType.detect(in: data.prefix(count), matching: type.mimeGroup) == type)
+    }
+
     @Test("detects streaming manifests without falling back to generic xml")
     func detectsStreamingManifests() {
         let dashManifest = Data(

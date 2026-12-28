@@ -62,7 +62,7 @@ fileType?.type == .jpg  // true
 
 ## Limit the search to some types
 
-If you know what you are looking for, pass one or more MIME groups. A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. The search is then faster, and it returns only types in these groups:
+If you know what you are looking for, pass one or more MIME groups. A MIME group is the first part of a MIME type, such as `image` in `image/jpeg`. The result is then `nil` if the type of the file is not in these groups. For such a file, the search is usually faster:
 
 ```swift
 let image = FileType.detect(in: data, matching: .image)
@@ -81,6 +81,8 @@ The library reads only the parts of a file that identify its type. Because of th
 | PDF | The whole file in parts of 64 KB, because the text that identifies an Adobe Illustrator document can be anywhere |
 | PNG, TIFF and asar | The start, and the headers that the start points to |
 | ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
+
+If the list of entries in a ZIP archive is larger than about 16 MB, the type is `zip`.
 
 If you download a file, you often want to know its type before the download ends. `FileType.dataRequirement(for:)` tells you how many bytes you need:
 
@@ -131,6 +133,7 @@ The parameter `matching:` is optional.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
 - If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD and ISM. In version 2, the prefix was too short for some of these files.
+- If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types
 
