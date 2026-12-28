@@ -388,6 +388,7 @@ struct FileTypeTests {
         "a file with a brand of another group is no MP4 video",
         arguments: [
             ("heic", .image), ("avif", .image), ("crx ", .image), ("M4A ", .audio),
+            ("M4B ", .audio), ("M4P ", .audio), ("F4A ", .audio), ("F4P ", .video),
             ("isom", .video), ("mif3avif", .image), ("mif3heic", .image), ("mif3", .image),
         ] as [(String, FileTypeMIMEGroup)]
     )

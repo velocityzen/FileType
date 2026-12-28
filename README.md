@@ -162,6 +162,7 @@ The parameter `matching:` is optional.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
 - If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
+- If your code looks for videos, it does not find `m4p` files any more. They are protected music, and their MIME type is now `audio/mp4`.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types

@@ -41,7 +41,7 @@ extension FileTypeDefinition {
             }
         }
         FileTypeDefinition(.m4v, ext: "m4v", mime: "video/x-m4v") { .brand("M4V") }
-        FileTypeDefinition(.m4p, ext: "m4p", mime: "video/mp4") { .brand("M4P") }
+        FileTypeDefinition(.m4p, ext: "m4p", mime: "audio/mp4") { .brand("M4P") }
         FileTypeDefinition(.m4b, ext: "m4b", mime: "audio/mp4") { .brand("M4B") }
         FileTypeDefinition(.m4a, ext: "m4a", mime: "audio/x-m4a") { .brand("M4A") }
         FileTypeDefinition(.f4v, ext: "f4v", mime: "video/mp4") { .brand("F4V") }
