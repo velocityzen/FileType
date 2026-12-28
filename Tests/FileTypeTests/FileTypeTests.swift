@@ -69,6 +69,8 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-adts-mpeg2.aac", expectedType: .aac),
     DetectionCase(fixtureName: "fixture-adts-mpeg4.aac", expectedType: .aac),
     DetectionCase(fixtureName: "fixture-adts-mpeg4-2.aac", expectedType: .aac),
+    DetectionCase(fixtureName: "fixture-bad-offset.mp3", expectedType: .mp3),
+    DetectionCase(fixtureName: "fixture-bad-offset-10.mp3", expectedType: .mp3),
     DetectionCase(fixtureName: "fixture-id3v2.aac", expectedType: .aac),
     DetectionCase(fixtureName: "fixture-id3v2.flac", expectedType: .flac),
     DetectionCase(fixtureName: "fixture-mp2l3.mp3", expectedType: .mp3),
@@ -102,6 +104,7 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-password-protected.xls", expectedType: .cfb),
     DetectionCase(fixtureName: "fixture2.mkv", expectedType: .mkv),
     DetectionCase(fixtureName: "fixture-corrupt.mkv", expectedType: .mkv),
+    DetectionCase(fixtureName: "fixture-corrupt.png", expectedType: .png),
     DetectionCase(fixtureName: "fixture-null.webm", expectedType: .webm),
     DetectionCase(fixtureName: "fixture-without-pdf-compatibility.ai", expectedType: .ai),
     DetectionCase(fixtureName: "fixture-adobe-illustrator.pdf", expectedType: .pdf),
@@ -283,6 +286,8 @@ struct FileTypeTests {
             (.zip, .fullFile), (.tif, .fullFile), (.pdf, .fullFile),
             // Any bytes can come before these types, so they are not related to other types
             (.icc, .prefix(40)), (.tar, .prefix(512)),
+            // An animation comes after the signature, and MP3 audio can start late
+            (.png, .fullFile), (.mp3, .prefix(4_096)),
         ] as [(FileTypeExtension, FileTypeDataRequirement)]
     )
     func includesMoreExactTypes(type: FileTypeExtension, requirement: FileTypeDataRequirement) {
@@ -480,10 +485,11 @@ struct FileTypeTests {
         #expect(FileType.detect(in: data) == nil)
     }
 
-    @Test("returns nil for truncated png header")
-    func returnsNilForTruncatedPNGHeader() {
+    @Test("a file with only the signature of PNG is a PNG")
+    func detectsAPNGWithoutChunks() {
         let data = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-        #expect(FileType.detect(in: data) == nil)
+        #expect(FileType.detect(in: data)?.type == .png)
+        #expect(FileType.detect(in: data.dropLast()) == nil)
     }
 
     @Test("returns nil for unknown data")
@@ -650,18 +656,11 @@ struct FileTypeTests {
 
     @Test("returns nil for malformed named fixtures")
     func returnsNilForMalformedNamedFixtures() throws {
-        #expect(try FileType.read(from: Fixtures.url(named: "fixture-corrupt.png")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-json.webp")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture.unicorn")).get() == nil)
         // These start like an AIFF file
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-iff-ilbm.aif")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-iff-8svx.aif")).get() == nil)
         #expect(try FileType.read(from: Fixtures.url(named: "fixture-form-text.aif")).get() == nil)
-        #expect(
-            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset.mp3")).get() == nil
-        )
-        #expect(
-            try FileType.read(from: Fixtures.url(named: "fixture-bad-offset-10.mp3")).get() == nil
-        )
     }
 }

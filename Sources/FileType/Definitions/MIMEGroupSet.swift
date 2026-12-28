@@ -5,6 +5,8 @@
 struct MIMEGroupSet: OptionSet, Sendable {
     let rawValue: UInt8
 
+    static let audio = MIMEGroupSet([FileTypeMIMEGroup.audio])
+
     init(rawValue: UInt8) {
         self.rawValue = rawValue
     }

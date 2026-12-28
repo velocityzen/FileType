@@ -117,7 +117,7 @@
         }
 
         /// ID3 headers of any size before a file do not change its type, with or without a footer.
-        /// The headers alone say nothing about the type.
+        /// Only MP3 audio that starts late has a type because of a header.
         /// Safety. Metamorphic: the file without the header.
         @Test(.hegel(testCases: 2_000))
         func anID3HeaderKeepsTheType() throws {
@@ -150,7 +150,10 @@
                 let footer = id3Part("3DI", version: version, flags: flags, size: size)
                 let headers = footers.reduce(Data()) { $0 + header + ($1 ? footer : Data()) }
 
-                let type = FileType.detect(in: bytes)
+                let isLateMP3 =
+                    try !bytes.starts(with: Data("ID3".utf8))
+                    && hasLateMP3Audio(ByteSection(ByteReader(bytes))).get()
+                let type = FileType.detect(in: bytes) ?? (isLateMP3 ? FileTypeDefinition.mp3 : nil)
                 #expect(FileType.detect(in: headers + bytes) == type)
                 try tc.event(
                     type == nil ? "unknown" : type?.mimeGroup == .audio ? "audio" : "other"
@@ -166,7 +169,11 @@
             try property(reaching: ["wrong version", "too long"]) { tc in
                 let count = try tc.draw(.int(in: 0...2_000), named: "bytes of content")
                 let flags = try tc.draw(.bytes(count: 2...2), named: "revision and flags")
-                let audio = Data("fLaC".utf8)
+                // Late audio also does not count
+                let audio = try tc.draw(
+                    .element(of: [Data("fLaC".utf8), MP3Frame().bytes + MP3Frame().bytes]),
+                    named: "audio"
+                )
                 let isTooLong = try tc.draw(.bool(), named: "is too long")
                 let version: UInt8 = try tc.draw(
                     isTooLong

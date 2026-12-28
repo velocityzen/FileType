@@ -65,7 +65,23 @@ struct CheckTests {
         for count in [headerEnd, headerEnd + 1, headerEnd + 11, headerEnd + 100, data.count] {
             #expect(FileType.detect(in: data.prefix(count))?.type == expected, "\(count) bytes")
         }
-        #expect(FileType.detect(in: data.prefix(headerEnd - 1)) == nil)
+        // Without that chunk, the signature still shows that the file is a PNG
+        for count in [8, 9, headerEnd - 1] {
+            #expect(FileType.detect(in: data.prefix(count))?.type == .png, "\(count) bytes")
+        }
+        #expect(FileType.detect(in: data.prefix(7)) == nil)
+    }
+
+    @Test("a PNG with a damaged chunk before its pixels is a PNG")
+    func damagedPNG() throws {
+        for name in ["fixture.png", "fixture.apng"] {
+            // The length of the first chunk is much too large
+            let file = try Fixtures.data(named: name)
+            let data = file.prefix(8) + [0x7F] + file.dropFirst(9)
+            #expect(FileType.detect(in: data)?.type == .png)
+            #expect(FileType.detect(in: data, matching: .image)?.type == .png)
+            #expect(FileType.detect(in: data, matching: .audio) == nil)
+        }
     }
 
     // MARK: asar
@@ -282,10 +298,9 @@ struct CheckTests {
         let chunk = Data([0, 0, 0, 0]) + Data("tEXt".utf8) + Data(count: 4)
         var png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         for _ in 0..<1_000_000 { png += chunk }
-        #expect(FileType.detect(in: png) == nil)
-        #expect(
-            FileType.detect(in: png.prefix(12 * 1_000 + 8) + chunk.prefix(4) + Data("IDAT".utf8))?
-                .type == .png
-        )
+        // The check finds an animation only if it reads all chunks before it
+        let animation = chunk.prefix(4) + Data("acTL".utf8)
+        #expect(FileType.detect(in: png + animation)?.type == .png)
+        #expect(FileType.detect(in: png.prefix(12 * 1_000 + 8) + animation)?.type == .apng)
     }
 }

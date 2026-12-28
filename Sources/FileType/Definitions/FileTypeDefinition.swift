@@ -148,25 +148,39 @@ extension [FileTypeDefinition] {
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
             content,
-            start in
-            firstMatch(in: content, start: start, before: endIndex)
+            start,
+            canStartLate in
+            type(ofContent: content, start: start, canStartLate: canStartLate)
         }
     }
 
-    /// Returns the type from the first definition that matches the start of a file.
+    /// Returns the type of the content after the ID3 headers of a file.
     ///
     /// - Parameters:
-    ///   - file: The file to read.
-    ///   - start: The first bytes of the file.
-    ///   - end: The position of the first definition that this function does not use.
-    func firstMatch(
-        in file: ByteSection,
+    ///   - content: The content, which is the whole file if there are no ID3 headers.
+    ///   - start: The first bytes of the content.
+    ///   - canStartLate: A Boolean value that indicates whether to look for MP3 audio after some
+    ///     extra bytes, if no definition matches.
+    func type(
+        ofContent content: ByteSection,
         start: RawSpan,
-        before end: Int
+        canStartLate: Bool
+    ) -> Result<FileType?, ByteReaderError> {
+        let match = firstMatch(in: content, start: start)
+        guard canStartLate, case .success(nil) = match else {
+            return match
+        }
+        return hasLateMP3Audio(content).map { $0 ? FileTypeDefinition.mp3 : nil }.ignoringDamage()
+    }
+
+    /// Returns the type from the first definition that matches the start of a file.
+    private func firstMatch(
+        in file: ByteSection,
+        start: RawSpan
     ) -> Result<FileType?, ByteReaderError> {
         // This is a loop because a closure cannot capture the span. It uses positions, because a
-        // loop over a slice of the array retains and releases each definition.
-        for position in startIndex..<end where self[position].signature.matches(start) {
+        // loop over the definitions retains and releases each one.
+        for position in indices where self[position].signature.matches(start) {
             switch self[position].type(of: file) {
                 case .success(nil): continue
                 case let result: return result

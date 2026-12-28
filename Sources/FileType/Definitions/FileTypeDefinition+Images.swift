@@ -1,9 +1,10 @@
 extension FileTypeDefinition {
-    // These types have two definitions. One matches the usual start of the file, and the other one
-    // looks for a tag in the TIFF directories.
+    // These types have two definitions. For the raw images, one matches the usual start of the file,
+    // and the other one looks for a tag in the TIFF directories.
     private static let arw = FileType(type: .arw, ext: "arw", mime: "image/x-sony-arw")
     private static let dng = FileType(type: .dng, ext: "dng", mime: "image/x-adobe-dng")
     private static let nef = FileType(type: .nef, ext: "nef", mime: "image/x-nikon-nef")
+    private static let png = FileType(type: .png, ext: "png", mime: "image/png")
 
     /// Images.
     ///
@@ -13,11 +14,14 @@ extension FileTypeDefinition {
         FileTypeDefinition(.jls, ext: "jls", mime: "image/jls") { [0xFF, 0xD8, 0xFF, 0xF7] }
         FileTypeDefinition(.jpg, ext: "jpg", mime: "image/jpeg") { [0xFF, 0xD8, 0xFF] }
         FileTypeDefinition(reads: .fullFile, check: pngType(of:)) {
-            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+            .png
         } types: {
-            FileType(type: .png, ext: "png", mime: "image/png")
+            png
             FileType(type: .apng, ext: "apng", mime: "image/apng")
         }
+        // The check finds nothing if a chunk before the pixels is damaged. No other type has this
+        // signature, so it is enough for such a file.
+        FileTypeDefinition(png) { .png }
         FileTypeDefinition(.gif, ext: "gif", mime: "image/gif") {
             AnyOf {
                 "GIF87a"
@@ -113,6 +117,8 @@ extension FileTypeDefinition {
 }
 
 extension Signature {
+    /// A PNG file. The line breaks in it show whether a program changed the file like a text.
+    fileprivate static let png: Signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
     /// A TIFF file with little-endian numbers.
     fileprivate static let tiff: Signature = [0x49, 0x49, 0x2A, 0x00]
     /// A TIFF file with little-endian or big-endian numbers.

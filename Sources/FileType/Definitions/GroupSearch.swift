@@ -36,8 +36,19 @@ extension GroupSearch {
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
             content,
-            start in
-            firstMatch(in: content, start: start)
+            start,
+            canStartLate in
+            let match = firstMatch(in: content, start: start)
+            guard canStartLate, groups.contains(.audio), case .success(nil) = match else {
+                return match
+            }
+            // The file can have a type in another group, or MP3 audio that starts late. Only a search
+            // with all definitions shows which one it is.
+            return FileTypeDefinition.all
+                .type(ofContent: content, start: start, canStartLate: true)
+                .map { type in
+                    type.flatMap { groups.contains(MIMEGroupSet([$0.mimeGroup])) ? $0 : nil }
+                }
         }
     }
 

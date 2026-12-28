@@ -7,6 +7,9 @@ import Bytes
 ///
 /// This function reads only the headers of the chunks. If the file ends in the middle of a chunk,
 /// the function can still find the type.
+///
+/// - Parameter file: The file to read. It must start with the signature of PNG.
+/// - Returns: The type, or `nil` if the file has neither of the two chunks before a damaged part.
 func pngType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.chunks(layout: .png, from: 8, canEndEarly: true) { chunk in
         chunk.name == "acTL" || chunk.name == "IDAT"

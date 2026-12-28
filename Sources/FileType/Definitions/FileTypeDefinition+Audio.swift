@@ -1,4 +1,7 @@
 extension FileTypeDefinition {
+    /// MP3 audio. Audio that starts late after an ID3 header also has this type.
+    static let mp3 = FileType(type: .mp3, ext: "mp3", mime: "audio/mpeg")
+
     /// Audio files and music modules.
     @ArrayBuilder<FileTypeDefinition> static var audio: [FileTypeDefinition] {
         FileTypeDefinition(.flac, ext: "flac", mime: "audio/x-flac") { "fLaC" }
@@ -65,7 +68,7 @@ extension FileTypeDefinition {
             Bits(0xF0, mask: 0xF6, at: 1)
             Size(minimumMPEGAudioSize ... .max)
         }
-        FileTypeDefinition(.mp3, ext: "mp3", mime: "audio/mpeg") {
+        FileTypeDefinition(mp3) {
             .mpegAudio(secondByte: 0xE2...0xE3, 0xF2...0xF3, 0xFA...0xFB)
         }
         FileTypeDefinition(.mp2, ext: "mp2", mime: "audio/mpeg") {

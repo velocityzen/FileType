@@ -106,6 +106,11 @@ Some audio files start with an ID3 header, which contains tags and often a cover
 
 If a file is damaged, the result is a type or `nil`. A damaged or hostile file cannot crash your app, and it cannot keep the library busy without end. The property tests make sure of this with damaged copies of each sample file.
 
+Some damaged files still have a type:
+
+- If the first part of a PNG is damaged after its signature, the type is `png`. The library then cannot find out whether the image is animated.
+- If an MP3 file has extra bytes between its ID3 header and its audio, the type is `mp3`. The library searches the first 4 KB after the header for two MP3 frames in a row.
+
 You get a `FileTypeReadError` only if the system cannot read the file. It has the reason in words, and the error code of the system if there is one:
 
 ```swift
@@ -150,7 +155,7 @@ The parameter `matching:` is optional.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
