@@ -18,8 +18,8 @@ extension FileType {
     ///
     /// This function reads only the parts of the file that identify its type. A large file does not
     /// take more memory than a small one. For most types, these parts are in the first 4 KB. For a
-    /// ZIP archive, the function also reads the list of entries at the end. It searches a PDF file
-    /// to its end, in small parts.
+    /// ZIP archive, the function also reads the list of entries at the end. It searches the
+    /// first 1 GB of a PDF file, in parts of 1 MB at most.
     ///
     /// If you know what you are looking for, pass one or more MIME groups. The result is then `nil`
     /// if the type of the file is not in these groups. For such a file, the search is usually faster:

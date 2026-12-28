@@ -78,12 +78,14 @@ The library reads only the parts of a file that identify its type. Because of th
 | Most types | The first 4 KB |
 | Text files that start like XML or like an M3U playlist | The first 16 KB |
 | ZIP archives, and types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | The start, the list of entries at the end, and a small part of at most three entries |
-| PDF | The whole file in parts of 64 KB, because the text that identifies an Adobe Illustrator document can be anywhere |
+| PDF | The file from its start, in parts of 64 KB to 1 MB, until the library finds the text that identifies an Adobe Illustrator document |
 | PNG, TIFF and asar | The start, and the headers that the start points to |
 | Apple disk images | The start, and the last 512 bytes |
 | ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
 
 If the list of entries in a ZIP archive is larger than about 16 MB, the type is `zip`.
+
+The library searches only the first 1 GB of a PDF file. If the text of an Adobe Illustrator document comes later, the type is `pdf`.
 
 If you download a file, you often want to know its type before the download ends. `FileType.dataRequirement(for:)` tells you how many bytes you need:
 
@@ -93,6 +95,8 @@ switch FileType.dataRequirement(for: .mkv) {
     case .fullFile: print("Download the whole file")
 }
 ```
+
+The result `.fullFile` means that the complete file must be available, because the bytes that identify the type can be anywhere in it. It does not mean that the file must be in memory: `FileType.read(from:)` still reads the file only in small parts.
 
 The result is also enough to exclude more exact types that start with the same bytes. For example, a Word document is also a ZIP archive, so the result for `zip` is the full file.
 

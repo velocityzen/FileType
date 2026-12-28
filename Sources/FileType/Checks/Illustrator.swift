@@ -12,7 +12,8 @@ private let privateDataName = Array("AIPrivateData".utf8)
 /// Returns the type of a PDF file that can be an Adobe Illustrator document.
 ///
 /// Illustrator adds its own data to the PDF file, under names that start with `AIPrivateData`. The
-/// data can be anywhere, so this function searches the whole file.
+/// data can be anywhere, so this function searches the whole file, up to the limit. If the data comes
+/// after the limit, the type is PDF.
 func illustratorType(of file: ByteSection) -> Result<FileTypeExtension?, ByteReaderError> {
     file.limited(to: searchLimit)
         .section(from: searchStart)
