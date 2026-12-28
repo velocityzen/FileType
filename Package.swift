@@ -19,7 +19,7 @@ let package = Package(
     ],
     dependencies: [
         // Before version 1.0, a new minor version can change the API
-        .package(url: "https://github.com/velocityzen/Bytes", .upToNextMinor(from: "0.4.0")),
+        .package(url: "https://github.com/velocityzen/Bytes", .upToNextMinor(from: "0.5.0")),
         .package(url: "https://github.com/velocityzen/fp-swift", from: "4.9.0"),
         .package(url: "https://github.com/velocityzen/fp-swift-bracket", from: "3.0.3"),
         // Property-based tests. Only a test target uses this package.

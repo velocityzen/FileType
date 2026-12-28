@@ -1,5 +1,6 @@
 import Bytes
 import Foundation
+import SampleFiles
 import Testing
 
 @testable import FileType
@@ -33,6 +34,23 @@ struct CheckTests {
     @Test("a PDF without private data is a PDF, also if it is short", arguments: [9, 1_400])
     func plainPDF(size: Int) {
         #expect(FileType.detect(in: pdf(size: size))?.type == .pdf)
+    }
+
+    // MARK: PNG
+
+    @Test(
+        "a PNG that ends in the middle of the decisive chunk has a type",
+        arguments: [("fixture.png", .png), ("fixture.apng", .apng)]
+            as [(String, FileTypeExtension)]
+    )
+    func cutPNG(name: String, expected: FileTypeExtension) throws {
+        let data = try Fixtures.data(named: name)
+        // In both files, the header of the decisive chunk ends here
+        let headerEnd = 41
+        for count in [headerEnd, headerEnd + 1, headerEnd + 11, headerEnd + 100, data.count] {
+            #expect(FileType.detect(in: data.prefix(count))?.type == expected, "\(count) bytes")
+        }
+        #expect(FileType.detect(in: data.prefix(headerEnd - 1)) == nil)
     }
 
     // MARK: asar

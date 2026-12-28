@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/velocityzen/Bytes",
       "state" : {
-        "revision" : "fbf735213873312b0b24fcf6b280db362a86241d",
-        "version" : "0.4.0"
+        "revision" : "902050b63fd1208bf67c77782da9f31b1b328389",
+        "version" : "0.5.0"
       }
     },
     {
