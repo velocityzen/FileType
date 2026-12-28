@@ -50,7 +50,7 @@ switch FileType.dataRequirement(for: .mkv) {
 
 ### Read damaged files
 
-If a file is damaged, the result is a type or `nil`. A damaged or hostile file cannot crash your app, and it cannot keep the library busy without end. You get a ``ByteReaderError`` only if the system cannot read the file.
+If a file is damaged, the result is a type or `nil`. A damaged or hostile file cannot crash your app, and it cannot keep the library busy without end. You get a ``FileTypeReadError`` only if the system cannot read the file.
 
 ## Topics
 
@@ -63,7 +63,7 @@ If a file is damaged, the result is a type or `nil`. A damaged or hostile file c
 
 - ``FileType/read(from:matching:)-(URL,_)``
 - ``FileType/read(from:matching:)-(FileHandle,_)``
-- ``ByteReaderError``
+- ``FileTypeReadError``
 
 ### Detecting the type of data
 

@@ -106,6 +106,16 @@ Some audio files start with an ID3 header, which contains tags and often a cover
 
 If a file is damaged, the result is a type or `nil`. A damaged or hostile file cannot crash your app, and it cannot keep the library busy without end. The property tests make sure of this with damaged copies of each sample file.
 
+You get a `FileTypeReadError` only if the system cannot read the file. It has the reason in words, and the error code of the system if there is one:
+
+```swift
+switch FileType.read(from: url) {
+    case .success(let fileType): print(fileType?.mime ?? "unknown")
+    case .failure(let error) where error.code == .ENOENT: print("There is no such file")
+    case .failure(let error): print(error.localizedDescription)
+}
+```
+
 ## Uniform type identifiers
 
 On Apple platforms, you can also look up a file type from a `UTType` or from its identifier. These functions do not read a file:
@@ -123,6 +133,7 @@ FileType.detect(uti: "public.jpeg")?.ext  // "jpg"
 | API | What it gives you |
 | --- | --- |
 | `FileType.read(from:matching:)` | The type of a file at a URL or of an open `FileHandle`, as a `Result` |
+| `FileTypeReadError` | The reason why the system cannot read a file |
 | `FileType.detect(in:matching:)` | The type of the bytes in `Data` |
 | `FileType.detect(uti:)` and `FileType.detect(utType:)` | The type for a uniform type identifier, on Apple platforms |
 | `FileType.all(for:)` | All file types for an enumeration case or in a MIME group |

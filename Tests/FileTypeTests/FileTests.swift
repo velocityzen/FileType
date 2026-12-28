@@ -52,7 +52,7 @@ struct FileTests {
         let url = URL.temporaryDirectory.appending(path: "filetype-tests-\(UUID().uuidString)")
         #expect(
             FileType.read(from: url)
-                == .failure(.unreadable("no such file or directory", code: .ENOENT))
+                == .failure(FileTypeReadError(reason: "no such file or directory", code: .ENOENT))
         )
     }
 
@@ -60,7 +60,7 @@ struct FileTests {
     func folder() {
         #expect(
             FileType.read(from: Fixtures.directory)
-                == .failure(.unreadable("it is not a file"))
+                == .failure(FileTypeReadError(reason: "it is not a file"))
         )
     }
 
@@ -74,7 +74,7 @@ struct FileTests {
             )
             #expect(
                 FileType.read(from: url)
-                    == .failure(.unreadable("permission denied", code: .EACCES))
+                    == .failure(FileTypeReadError(reason: "permission denied", code: .EACCES))
             )
         }
     }
@@ -87,7 +87,7 @@ struct FileTests {
         address.path = image.path(percentEncoded: false)
         #expect(
             FileType.read(from: try #require(address.url))
-                == .failure(.unreadable("it is not the URL of a file"))
+                == .failure(FileTypeReadError(reason: "it is not the URL of a file"))
         )
     }
 
@@ -95,8 +95,15 @@ struct FileTests {
     func pipe() {
         #expect(
             FileType.read(from: Pipe().fileHandleForReading)
-                == .failure(.unreadable("it is not a file"))
+                == .failure(FileTypeReadError(reason: "it is not a file"))
         )
+    }
+
+    @Test("the description of an error can follow the path of the file")
+    func descriptionOfAnError() {
+        let error = FileTypeReadError(reason: "permission denied", code: .EACCES)
+        #expect("photo.jpg: \(error)" == "photo.jpg: it could not be read: permission denied")
+        #expect(error.localizedDescription == error.description)
     }
 
     // MARK: Deprecated functions
@@ -113,7 +120,7 @@ struct FileTests {
         #expect(try FileType.detect(using: fileHandle)?.type == .jpg)
         #expect(try FileType.detect(using: fileHandle, matching: .image)?.type == .jpg)
         #expect(try FileType.detect(using: fileHandle, matching: [.audio]) == nil)
-        #expect(throws: ByteReaderError.unreadable("it is not a file")) {
+        #expect(throws: FileTypeReadError(reason: "it is not a file")) {
             try FileType.detect(contentsOf: Fixtures.directory)
         }
     }
