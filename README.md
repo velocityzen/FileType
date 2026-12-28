@@ -155,7 +155,7 @@ The parameter `matching:` is optional.
 
 ## Update from version 3.0.0
 
-Some files now have another type. The [release notes](release.md) list all changes.
+Some files now have another type. The [release notes](https://github.com/velocityzen/FileType/releases/tag/3.1.0) list all changes.
 
 - If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
 - If your code looks for audio in files of the type `mkv`, look for `mka`. A Matroska file with audio and without video now has this type.
