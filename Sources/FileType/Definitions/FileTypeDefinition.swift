@@ -146,16 +146,11 @@ extension [FileTypeDefinition] {
     /// - Returns: The type, or `nil` if no definition matches. The result is a failure only if the
     ///   system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.contentAfterID3Headers()
-            .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
-    }
-
-    /// Returns the type from the first definition that matches the start of a file.
-    private func firstMatch(in file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.decode(at: 0, upTo: FileTypeDefinition.longestSignatureLength) { start in
-            firstMatch(in: file, start: start, before: endIndex)
+        file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
+            content,
+            start in
+            firstMatch(in: content, start: start, before: endIndex)
         }
-        .flatMap(\.self)
     }
 
     /// Returns the type from the first definition that matches the start of a file.

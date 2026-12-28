@@ -66,33 +66,36 @@ extension [GroupCandidate] {
     /// - Returns: The type, or `nil` if the type is not known or not in the groups. The result is a
     ///   failure only if the system cannot read the file.
     func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.contentAfterID3Headers()
-            .flatMap { content in content.map(firstMatch) ?? firstMatch(in: file) }
+        file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
+            content,
+            start in
+            firstMatch(in: content, start: start)
+        }
     }
 
     /// Returns the type from the first candidate that matches the start of a file, if it is in the
     /// groups.
-    private func firstMatch(in file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.decode(at: 0, upTo: FileTypeDefinition.longestSignatureLength) { start in
-            // This is a loop because a closure cannot capture the span
-            for candidate in self where candidate.definition.signature.matches(start) {
-                switch candidate.definition.type(of: file) {
-                    case .success(nil): continue
-                    case .success(let type?) where candidate.otherTypes.contains(type):
-                        return .success(nil)
-                    case .success(let type):
-                        return candidate.otherDefinitions
-                            .firstMatch(
-                                in: file,
-                                start: start,
-                                before: candidate.earlierDefinitionCount
-                            )
-                            .map { $0 == nil ? type : nil }
-                    case .failure(let error): return .failure(error)
-                }
+    private func firstMatch(
+        in file: ByteSection,
+        start: RawSpan
+    ) -> Result<FileType?, ByteReaderError> {
+        // This is a loop because a closure cannot capture the span
+        for candidate in self where candidate.definition.signature.matches(start) {
+            switch candidate.definition.type(of: file) {
+                case .success(nil): continue
+                case .success(let type?) where candidate.otherTypes.contains(type):
+                    return .success(nil)
+                case .success(let type):
+                    return candidate.otherDefinitions
+                        .firstMatch(
+                            in: file,
+                            start: start,
+                            before: candidate.earlierDefinitionCount
+                        )
+                        .map { $0 == nil ? type : nil }
+                case .failure(let error): return .failure(error)
             }
-            return .success(nil)
         }
-        .flatMap(\.self)
+        return .success(nil)
     }
 }

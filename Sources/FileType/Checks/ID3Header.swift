@@ -6,31 +6,42 @@ import Bytes
 private let maximumID3PartCount = 16
 
 extension ByteSection {
-    /// Returns the content of an audio file after its ID3 headers.
+    /// Searches the content of an audio file after its ID3 headers, or any other file as it is.
     ///
-    /// A header contains tags and often a cover image, so it can be long. A file can have several
-    /// headers, and a footer can follow each one.
+    /// A header contains tags and often a cover image, so it can be long. The text or the image can
+    /// look like the signature of another type. A file can have several headers, and a footer can
+    /// follow each one.
     ///
-    /// - Returns: The content, or `nil` if the file does not start with a complete ID3 header.
-    func contentAfterID3Headers() -> Result<ByteSection?, ByteReaderError> {
-        contentAfterID3Part(remaining: maximumID3PartCount) { $0.id3HeaderSize }
+    /// - Parameters:
+    ///   - length: The number of bytes that the search needs, at most.
+    ///   - search: A closure that gets the content and its first bytes.
+    /// - Returns: The result of the closure, or a failure if the system cannot read the file.
+    func searchAfterID3Headers<Found>(
+        length: Int,
+        _ search: (_ content: ByteSection, _ start: RawSpan) -> Result<Found, ByteReaderError>
+    ) -> Result<Found, ByteReaderError> {
+        searchAfterID3Parts(skipped: 0, length: length, search)
     }
 
-    /// Skips one header or footer, and then all headers and footers that follow it.
-    private func contentAfterID3Part(
-        remaining count: Int,
-        size partSize: (RawSpan) -> Int?
-    ) -> Result<ByteSection?, ByteReaderError> {
-        decode(at: 0, upTo: id3PartHeaderSize) { start in partSize(start) }
-            .map { part in part.flatMap { count > 0 && $0 <= size ? $0 : nil } }
-            .mapFound(section(from:))
-            .flatMapFound { content in
-                // A footer is only possible after a header
-                content.contentAfterID3Part(remaining: count - 1) {
-                    $0.id3HeaderSize ?? $0.id3FooterSize
-                }
-                .map { $0 ?? content }
+    private func searchAfterID3Parts<Found>(
+        skipped count: Int,
+        length: Int,
+        _ search: (_ content: ByteSection, _ start: RawSpan) -> Result<Found, ByteReaderError>
+    ) -> Result<Found, ByteReaderError> {
+        // One read is enough to look for a header and for the signatures
+        decode(at: 0, upTo: max(length, id3PartHeaderSize)) { start in
+            // A footer is only possible after a header
+            guard count < maximumID3PartCount,
+                let partSize = start.id3HeaderSize ?? (count > 0 ? start.id3FooterSize : nil),
+                partSize <= size
+            else {
+                return search(self, start)
             }
+            return section(from: partSize).flatMap { content in
+                content.searchAfterID3Parts(skipped: count + 1, length: length, search)
+            }
+        }
+        .flatMap(\.self)
     }
 }
 
