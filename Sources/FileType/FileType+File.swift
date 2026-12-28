@@ -25,6 +25,9 @@ extension FileType {
     /// let media = FileType.read(from: url, matching: [.audio, .video])
     /// ```
     ///
+    /// If the file ends inside its ID3 header, the type is MP3. The other audio formats also permit
+    /// such a header, but few files have one.
+    ///
     /// The function returns when it has the result. If the file is on a slow disk or on a network
     /// volume, do not call the function on the main thread.
     ///
@@ -43,7 +46,7 @@ extension FileType {
             return .failure(FileTypeReadError(reason: "it is not the URL of a file"))
         }
         let withFile = ByteReader.file(at: url.path(percentEncoded: false))
-        return withFile { reader in type(of: reader, matching: groups) }
+        return withFile { reader in type(of: reader, matching: groups, isComplete: true) }
             .mapError(FileTypeReadError.init)
     }
 
@@ -74,17 +77,24 @@ extension FileType {
         matching groups: [FileTypeMIMEGroup]? = nil
     ) -> Result<FileType?, FileTypeReadError> {
         ByteReader.file(descriptor: fileHandle.fileDescriptor)
-            .flatMap { reader in type(of: reader, matching: groups) }
+            .flatMap { reader in type(of: reader, matching: groups, isComplete: true) }
             .mapError(FileTypeReadError.init)
     }
 
     /// Returns the type of a file that a reader gives.
+    ///
+    /// - Parameters:
+    ///   - reader: The reader for the bytes.
+    ///   - groups: The MIME groups to look for, or `nil` to look for all types.
+    ///   - isComplete: A Boolean value that indicates whether the reader has all bytes of the file.
     static func type(
         of reader: ByteReader,
-        matching groups: [FileTypeMIMEGroup]?
+        matching groups: [FileTypeMIMEGroup]?,
+        isComplete: Bool
     ) -> Result<FileType?, ByteReaderError> {
         let file = ByteSection(reader)
-        return groups.map { GroupSearch(groups: MIMEGroupSet($0)).type(of: file) }
-            ?? FileTypeDefinition.all.type(of: file)
+        return groups.map {
+            GroupSearch(groups: MIMEGroupSet($0)).type(of: file, isComplete: isComplete)
+        } ?? FileTypeDefinition.all.type(of: file, isComplete: isComplete)
     }
 }

@@ -110,6 +110,7 @@ Some damaged files still have a type:
 
 - If the first part of a PNG is damaged after its signature, the type is `png`. The library then cannot find out whether the image is animated.
 - If an MP3 file has extra bytes between its ID3 header and its audio, the type is `mp3`. The library searches the first 4 KB after the header for two MP3 frames in a row.
+- If a file ends inside its ID3 header, `FileType.read(from:)` gives the type `mp3`. The usual reason is a download that stopped inside the cover image. `FileType.detect(in:)` gives `nil`, because the data can be the first part of a file.
 
 You get a `FileTypeReadError` only if the system cannot read the file. It has the reason in words, and the error code of the system if there is one:
 

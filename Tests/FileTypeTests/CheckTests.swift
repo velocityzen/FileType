@@ -47,7 +47,7 @@ struct CheckTests {
             }
             return .success(())
         }
-        #expect(FileType.type(of: reader, matching: [.image]) == .success(nil))
+        #expect(FileType.type(of: reader, matching: [.image], isComplete: false) == .success(nil))
         #expect(readBytes < 4_096)
     }
 
@@ -289,7 +289,7 @@ struct CheckTests {
             }
             return .success(())
         }
-        #expect(FileType.type(of: reader, matching: nil) == .success(nil))
+        #expect(FileType.type(of: reader, matching: nil, isComplete: false) == .success(nil))
         #expect(readBytes < 40_000)
     }
 

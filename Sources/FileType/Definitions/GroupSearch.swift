@@ -30,22 +30,25 @@ extension GroupSearch {
 
     /// Returns the type of a file if it is in the groups.
     ///
-    /// - Parameter file: The file to read.
+    /// - Parameters:
+    ///   - file: The file to read.
+    ///   - isComplete: A Boolean value that indicates whether these are all bytes of the file.
     /// - Returns: The type, or `nil` if the type is not known or not in the groups. The result is a
     ///   failure only if the system cannot read the file.
-    func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
-            content,
-            start,
-            canStartLate in
-            let match = firstMatch(in: content, start: start)
-            guard canStartLate, groups.contains(.audio), case .success(nil) = match else {
+    func type(of file: ByteSection, isComplete: Bool) -> Result<FileType?, ByteReaderError> {
+        file.searchAfterID3Headers(
+            length: FileTypeDefinition.longestSignatureLength,
+            isComplete: isComplete
+        ) { content, start, place in
+            let match: Result<FileType?, ByteReaderError> =
+                place == .insideHeader ? .success(nil) : firstMatch(in: content, start: start)
+            guard place != .start, groups.contains(.audio), case .success(nil) = match else {
                 return match
             }
-            // The file can have a type in another group, or MP3 audio that starts late. Only a search
-            // with all definitions shows which one it is.
+            // The file can have a type in another group, or it can be a damaged MP3 file. Only a
+            // search with all definitions shows which one it is.
             return FileTypeDefinition.all
-                .type(ofContent: content, start: start, canStartLate: true)
+                .type(ofContent: content, start: start, place: place)
                 .map { type in
                     type.flatMap { groups.contains(MIMEGroupSet([$0.mimeGroup])) ? $0 : nil }
                 }

@@ -12,7 +12,8 @@
     @Suite("Detection properties", .hegel)
     struct DetectionProperties {
         /// The same bytes give the same type from `Data`, from a slice, from a URL and from a file
-        /// handle at any offset, in a search for all types and in a search in some groups.
+        /// handle at any offset, in a search for all types and in a search in some groups. Only a
+        /// file that ends inside an ID3 header can have the type MP3 at a URL and none in `Data`.
         /// Safety. Differential: the search in `Data`.
         @Test(.hegel(testCases: 1_000))
         func eachSourceGivesTheSameType() throws {
@@ -33,12 +34,22 @@
                 let type = detect(bytes)
                 let longer = Data(repeating: 0xFF, count: before) + bytes + after
                 #expect(detect(longer.dropFirst(before).prefix(bytes.count)) == type)
+                let fileType = try FileType.type(
+                    of: ByteReader(bytes),
+                    matching: groups,
+                    isComplete: true
+                )
+                .get()
+                if fileType != type {
+                    #expect(bytes.starts(with: Data("ID3".utf8)))
+                    #expect(fileType == FileTypeDefinition.mp3)
+                }
                 try withTemporaryFile(bytes) { url in
-                    #expect(FileType.read(from: url, matching: groups) == .success(type))
+                    #expect(FileType.read(from: url, matching: groups) == .success(fileType))
                     let fileHandle = try FileHandle(forReadingFrom: url)
                     defer { try? fileHandle.close() }
                     try fileHandle.seek(toOffset: UInt64(offset))
-                    #expect(FileType.read(from: fileHandle, matching: groups) == .success(type))
+                    #expect(FileType.read(from: fileHandle, matching: groups) == .success(fileType))
                 }
                 try tc.event(type == nil ? "unknown" : "known")
             }
@@ -95,11 +106,16 @@
                 let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
                 let lastRead = max(bytes.count, ByteReader.minimumCost)
                 let reader = ByteReader(bytes, limit: limit + lastRead)
+                let isComplete = try tc.draw(.bool(), named: "is complete")
 
                 let type = FileTypeDefinition.all.type(
-                    of: ByteSection(ByteReader(bytes, limit: .max))
+                    of: ByteSection(ByteReader(bytes, limit: .max)),
+                    isComplete: isComplete
                 )
-                let limited = FileTypeDefinition.all.type(of: ByteSection(reader))
+                let limited = FileTypeDefinition.all.type(
+                    of: ByteSection(reader),
+                    isComplete: isComplete
+                )
                 #expect(throws: Never.self) { try type.get() }
                 #expect(limited == type)
                 // The type can be the same although a read went over the limit. After such a read,
@@ -162,11 +178,12 @@
         }
 
         /// A part is no ID3 header if its version is not valid, or if it is longer than the file. The
-        /// library does not skip it, so the audio after it does not count.
+        /// library does not skip it, so the audio after it does not count. If a complete file ends
+        /// inside a header that has the pattern of the standard, it is an MP3 file.
         /// Safety. Rejection.
         @Test(.hegel(testCases: 1_000))
         func aWrongID3HeaderHidesTheType() throws {
-            try property(reaching: ["wrong version", "too long"]) { tc in
+            try property(reaching: ["wrong version", "too long", "cut MP3"]) { tc in
                 let count = try tc.draw(.int(in: 0...2_000), named: "bytes of content")
                 let flags = try tc.draw(.bytes(count: 2...2), named: "revision and flags")
                 // Late audio also does not count
@@ -187,9 +204,22 @@
                 let header = id3Part("ID3", version: version, flags: flags, size: size)
                 let file = header + Data(count: count) + audio
 
-                let section = ByteSection(ByteReader(file))
-                #expect(FileTypeDefinition.all.type(of: section) == .success(nil))
-                try tc.event(isTooLong ? "too long" : "wrong version")
+                let isCutMP3 = isTooLong && (2...4).contains(version) && flags[0] < 0xFF
+                let reader = ByteReader(file)
+                for groups in [nil, [.audio], [.image, .audio]] as [[FileTypeMIMEGroup]?] {
+                    #expect(
+                        FileType.type(of: reader, matching: groups, isComplete: false)
+                            == .success(nil)
+                    )
+                    #expect(
+                        FileType.type(of: reader, matching: groups, isComplete: true)
+                            == .success(isCutMP3 ? FileTypeDefinition.mp3 : nil)
+                    )
+                }
+                #expect(
+                    FileType.type(of: reader, matching: [.image], isComplete: true) == .success(nil)
+                )
+                try tc.event(isCutMP3 ? "cut MP3" : isTooLong ? "too long" : "wrong version")
             }
         }
 
@@ -248,7 +278,7 @@
                 #expect(hasSignature)
 
                 let section = ByteSection(ByteReader(Data(bytes)))
-                let type = try definitions.type(of: section).get()
+                let type = try definitions.type(of: section, isComplete: false).get()
                 let found = definitions.filter { $0.signature.matches(bytes.span.bytes) }
                     .compactMap { try? $0.type(of: section).get() }
                 #expect(type == found.first)
@@ -257,7 +287,10 @@
                 if definition.requirement == .prefix(definition.signature.length),
                     definition.types.first?.type != .tar
                 {
-                    #expect(try [definition].type(of: section).get() == definition.types.first)
+                    #expect(
+                        try [definition].type(of: section, isComplete: false).get()
+                            == definition.types.first
+                    )
                     try tc.event(
                         type == definition.types.first ? "this definition" : "an earlier definition"
                     )

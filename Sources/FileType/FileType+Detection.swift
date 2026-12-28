@@ -16,6 +16,9 @@ extension FileType {
     /// For a file on disk, ``read(from:matching:)-(URL,_)`` takes less memory, because it does not
     /// load the whole file.
     ///
+    /// This function does not know whether the data is a whole file. If the data ends inside an ID3
+    /// header, the result is `nil`, because the audio after the header can have any format.
+    ///
     /// - Parameter data: The bytes of the file.
     /// - Returns: The type, or `nil` if the library does not know it.
     public static func detect(in data: Data) -> FileType? {
@@ -62,7 +65,8 @@ extension FileType {
         ofBytesIn data: Data,
         matching groups: [FileTypeMIMEGroup]?
     ) -> FileType? {
-        switch type(of: ByteReader(data), matching: groups) {
+        // The data can be the first part of a file
+        switch type(of: ByteReader(data), matching: groups, isComplete: false) {
             case .success(let type): type
             // Bytes in memory are always readable
             case .failure: nil

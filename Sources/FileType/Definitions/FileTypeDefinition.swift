@@ -142,15 +142,17 @@ extension [FileTypeDefinition] {
     /// Any audio file can start with an ID3 header. The text or the image in this header can look
     /// like the signature of another type, so this function skips the header.
     ///
-    /// - Parameter file: The file to read.
+    /// - Parameters:
+    ///   - file: The file to read.
+    ///   - isComplete: A Boolean value that indicates whether these are all bytes of the file.
     /// - Returns: The type, or `nil` if no definition matches. The result is a failure only if the
     ///   system cannot read the file.
-    func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
-        file.searchAfterID3Headers(length: FileTypeDefinition.longestSignatureLength) {
-            content,
-            start,
-            canStartLate in
-            type(ofContent: content, start: start, canStartLate: canStartLate)
+    func type(of file: ByteSection, isComplete: Bool) -> Result<FileType?, ByteReaderError> {
+        file.searchAfterID3Headers(
+            length: FileTypeDefinition.longestSignatureLength,
+            isComplete: isComplete
+        ) { content, start, place in
+            type(ofContent: content, start: start, place: place)
         }
     }
 
@@ -159,18 +161,25 @@ extension [FileTypeDefinition] {
     /// - Parameters:
     ///   - content: The content, which is the whole file if there are no ID3 headers.
     ///   - start: The first bytes of the content.
-    ///   - canStartLate: A Boolean value that indicates whether to look for MP3 audio after some
-    ///     extra bytes, if no definition matches.
+    ///   - place: The place where the content starts. After a header, MP3 audio can also start late.
+    ///     If the file ends inside a header, its type is MP3, because most files with such a header
+    ///     are MP3 files. The image in the header can look like any type, so it does not count.
     func type(
         ofContent content: ByteSection,
         start: RawSpan,
-        canStartLate: Bool
+        place: ID3ContentPlace
     ) -> Result<FileType?, ByteReaderError> {
-        let match = firstMatch(in: content, start: start)
-        guard canStartLate, case .success(nil) = match else {
-            return match
+        switch place {
+            case .start: firstMatch(in: content, start: start)
+            case .afterHeader:
+                firstMatch(in: content, start: start).flatMap { match in
+                    match.map { .success($0) }
+                        ?? hasLateMP3Audio(content)
+                        .map { $0 ? FileTypeDefinition.mp3 : nil }
+                        .ignoringDamage()
+                }
+            case .insideHeader: .success(FileTypeDefinition.mp3)
         }
-        return hasLateMP3Audio(content).map { $0 ? FileTypeDefinition.mp3 : nil }.ignoringDamage()
     }
 
     /// Returns the type from the first definition that matches the start of a file.

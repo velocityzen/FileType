@@ -231,7 +231,10 @@ struct ZipTests {
         }
         for size in [0, 10_000_000] {
             let file = section(archive(size), limit: 1_024 + 10 * ByteReader.minimumCost)
-            #expect(FileTypeDefinition.all.type(of: file).map(\.?.type) == .success(.epub))
+            #expect(
+                FileTypeDefinition.all.type(of: file, isComplete: false).map(\.?.type)
+                    == .success(.epub)
+            )
         }
     }
 
@@ -242,6 +245,9 @@ struct ZipTests {
             ZipArchive(Array(repeating: text, count: 1_000)),
             limit: 1_000 * 2 * ByteReader.minimumCost + 110_000
         )
-        #expect(FileTypeDefinition.all.type(of: archive).map(\.?.type) == .success(.zip))
+        #expect(
+            FileTypeDefinition.all.type(of: archive, isComplete: false).map(\.?.type)
+                == .success(.zip)
+        )
     }
 }
