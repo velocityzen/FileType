@@ -264,8 +264,25 @@ struct FileTypeTests {
         #expect(FileType.minimumPrefixBytes(for: .ac3) == 2)
         #expect(FileType.minimumPrefixBytes(for: .zip) == 4)
         #expect(FileType.minimumPrefixBytes(for: [.ac3, .zip, .cab]) == 4)
-        #expect(FileType.dataRequirement(for: .zip) == .prefix(4))
-        #expect(FileType.dataRequirement(for: [.ac3, .zip, .cab]) == .prefix(4))
+        #expect(FileType.dataRequirement(for: .cab) == .prefix(4))
+        #expect(FileType.dataRequirement(for: [.ac3, .cab]) == .prefix(4))
+    }
+
+    @Test(
+        "states a prefix that shows also the more exact types",
+        arguments: [
+            // HEIC, JPEG-LS, a Debian package and an EPS image have more bytes in their signatures
+            (.mp4, .prefix(12)), (.jpg, .prefix(4)), (.ar, .prefix(21)), (.ps, .prefix(20)),
+            // A streaming manifest is an XML file
+            (.xml, .prefix(16_384)),
+            // Only the full file excludes a document, a raw image and an Illustrator document
+            (.zip, .fullFile), (.tif, .fullFile), (.pdf, .fullFile),
+            // Any bytes can come before these types, so they are not related to other types
+            (.icc, .prefix(40)), (.tar, .prefix(512)),
+        ] as [(FileTypeExtension, FileTypeDataRequirement)]
+    )
+    func includesMoreExactTypes(type: FileTypeExtension, requirement: FileTypeDataRequirement) {
+        #expect(FileType.dataRequirement(for: type) == requirement)
     }
 
     @Test("reports full-file requirements for container scans")
@@ -287,6 +304,32 @@ struct FileTypeTests {
         }
         #expect(FileType.detect(in: data.prefix(count)) == type)
     }
+
+    @Test("a stated prefix never gives the type of another file", arguments: Fixtures.names)
+    func prefixGivesNoOtherType(name: String) throws {
+        let data = try Fixtures.data(named: name)
+        // For a file with an ID3 header, the prefix is not enough
+        guard !data.starts(with: Data("ID3".utf8)) else {
+            return
+        }
+        let type = FileType.detect(in: data)
+        for count in Self.statedPrefixes {
+            guard let found = FileType.detect(in: data.prefix(count)),
+                case .prefix(let enough) = FileType.dataRequirement(for: found.type),
+                enough <= count
+            else {
+                continue
+            }
+            #expect(found == type, "the first \(count) bytes")
+        }
+    }
+
+    /// The different prefixes that the library states for its types.
+    private static let statedPrefixes: Set<Int> = Set(
+        FileTypeExtension.allCases.compactMap { type in
+            if case .prefix(let count) = FileType.dataRequirement(for: type) { count } else { nil }
+        }
+    )
 
     @Test("detects Windows registry export variants")
     func detectsWindowsRegistryExportVariants() {

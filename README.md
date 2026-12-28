@@ -93,6 +93,8 @@ switch FileType.dataRequirement(for: .mkv) {
 }
 ```
 
+The result is also enough to exclude more exact types that start with the same bytes. For example, a Word document is also a ZIP archive, so the result for `zip` is the full file.
+
 Some audio files start with an ID3 header, which contains tags and often a cover image. If a file has such a header, add the size of the header to the prefix.
 
 ## Damaged files
@@ -132,7 +134,7 @@ The parameter `matching:` is optional.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD and ISM. In version 2, the prefix was too short for some of these files.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, TIFF, PDF, ZIP and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types

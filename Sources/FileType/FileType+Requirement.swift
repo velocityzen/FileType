@@ -36,6 +36,10 @@ extension FileType {
     /// }
     /// ```
     ///
+    /// Some types start with the same bytes as a more exact type. For example, a Word document is
+    /// also a ZIP archive, so the first bytes cannot show that a file is only a ZIP archive. The
+    /// result is then enough to tell these types apart.
+    ///
     /// Some audio files start with an ID3 header, which contains tags and often a cover image. If a
     /// file has such a header, add the size of the header to the prefix.
     ///
@@ -54,7 +58,7 @@ extension FileType {
     /// - Parameter types: The types that you want to detect.
     /// - Returns: The part of the file to pass to ``detect(in:)``.
     public static func dataRequirement(for types: [FileTypeExtension]) -> FileTypeDataRequirement {
-        types.flatMap(FileTypeDefinition.definitions(for:)).requirement
+        FileTypeDefinition.requirement { types.contains($0.type) }
     }
 
     /// Returns the part of a file that is necessary to detect any type in a MIME group.
@@ -75,7 +79,7 @@ extension FileType {
     /// - Returns: The part of the file to pass to
     ///   ``detect(in:matching:)-(_,[FileTypeMIMEGroup])``.
     public static func dataRequirement(for groups: [FileTypeMIMEGroup]) -> FileTypeDataRequirement {
-        GroupCandidate.candidates(for: groups).map(\.definition).requirement
+        FileTypeDefinition.requirement { groups.contains($0.mimeGroup) }
     }
 
     /// Returns the number of bytes at the start of a file that can rule out a type.
@@ -85,7 +89,8 @@ extension FileType {
     /// is a ZIP archive. The first 4 bytes show whether a file is a ZIP archive, but not whether it
     /// is a Word document.
     ///
-    /// If ``dataRequirement(for:)-(FileTypeExtension)`` is a prefix, both numbers are the same.
+    /// The number can be smaller than the prefix of ``dataRequirement(for:)-(FileTypeExtension)``,
+    /// because that prefix must also exclude the more exact types.
     ///
     /// - Parameter type: The type that you want to rule out.
     /// - Returns: The number of bytes.
@@ -132,9 +137,11 @@ extension [FileTypeDefinition] {
     fileprivate var minimumPrefixLength: Int {
         map(\.minimumPrefixLength).max() ?? 0
     }
+}
 
-    /// The part of a file that is enough for all definitions in the array.
-    fileprivate var requirement: FileTypeDataRequirement {
-        map(\.requirement).reduce(.prefix(0)) { $0.union($1) }
+extension [FileTypeDataRequirement] {
+    /// The part of a file that is enough for all requirements in the array.
+    var union: FileTypeDataRequirement {
+        reduce(.prefix(0)) { $0.union($1) }
     }
 }
