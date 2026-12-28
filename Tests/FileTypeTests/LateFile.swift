@@ -1,4 +1,5 @@
 import Foundation
+import SampleFiles
 import Testing
 
 @testable import FileType
@@ -57,9 +58,14 @@ extension LateFile {
             bytes: manifest(cutAt: 1_024)
         ),
         LateFile(
-            testDescription: "ASF with a stream header after a long object",
-            type: .asf,
-            bytes: asf()
+            testDescription: "WMA with its stream after a long object",
+            type: .wma,
+            bytes: ASFObject.file([.other(count: 2_000), .audioStream])
+        ),
+        LateFile(
+            testDescription: "WMV with its video stream after a long object",
+            type: .wmv,
+            bytes: ASFObject.file([.audioStream, .other(count: 2_000), .videoStream])
         ),
     ]
 
@@ -86,22 +92,6 @@ extension LateFile {
             + Data(documentType.utf8)
         return Data([0x1A, 0x45, 0xDF, 0xA3])
             + [0x40 | UInt8(content.count >> 8), UInt8(content.count & 0xFF)] + content
-    }
-
-    /// An ASF header with an object of 2,000 bytes before the properties of an audio stream.
-    private static func asf() -> Data {
-        let start =
-            Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9]) + padding(20)
-        let other = padding(16) + [0xE8, 0x07] + padding(6) + padding(2_000)
-        let stream = Data([
-            0x91, 0x07, 0xDC, 0xB7, 0xB7, 0xA9, 0xCF, 0x11,
-            0x8E, 0xE6, 0x00, 0xC0, 0x0C, 0x20, 0x53, 0x65,
-        ])
-        let audio = Data([
-            0x40, 0x9E, 0x69, 0xF8, 0x4D, 0x5B, 0xCF, 0x11,
-            0xA8, 0xFD, 0x00, 0x80, 0x5F, 0x5C, 0x44, 0x2B,
-        ])
-        return start + other + stream + [0x28] + padding(7) + audio
     }
 
     /// An MPD manifest with a comment, in which a character of two bytes starts one byte before

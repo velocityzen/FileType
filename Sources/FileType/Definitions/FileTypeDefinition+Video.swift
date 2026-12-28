@@ -8,9 +8,14 @@ extension FileTypeDefinition {
             FileType(type: .mkv, ext: "mkv", mime: "video/x-matroska")
         }
         FileTypeDefinition(.avi, ext: "avi", mime: "video/vnd.avi") { .riff("AVI") }
-        FileTypeDefinition(.asf, ext: "asf", mime: "application/vnd.ms-asf") {
-            [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9]
+        // The container ASF is the same for audio and video. Only its streams show the difference.
+        FileTypeDefinition(reads: .fullFile, check: asfType(of:)) {
+            .asf
+        } types: {
+            FileType(type: .wma, ext: "wma", mime: "audio/x-ms-wma")
+            FileType(type: .wmv, ext: "wmv", mime: "video/x-ms-wmv")
         }
+        FileTypeDefinition(.asf, ext: "asf", mime: "application/vnd.ms-asf") { .asf }
         FileTypeDefinition(.flv, ext: "flv", mime: "video/x-flv") { "FLV\u{01}" }
         FileTypeDefinition(.mj2, ext: "mj2", mime: "image/mj2") { .jpeg2000("mjp2") }
         FileTypeDefinition(.mxf, ext: "mxf", mime: "application/mxf") {
@@ -26,4 +31,11 @@ extension FileTypeDefinition {
             }
         }
     }
+}
+
+extension Signature {
+    /// An Advanced Systems Format (ASF) file.
+    fileprivate static let asf: Signature = [
+        0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9,
+    ]
 }

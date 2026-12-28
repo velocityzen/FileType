@@ -79,7 +79,7 @@ The library reads only the parts of a file that identify its type. Because of th
 | Text files that start like XML or like an M3U playlist | The first 16 KB |
 | ZIP archives, and types that are ZIP archives, such as DOCX, EPUB, Pages and JAR | The start, the list of entries at the end, and a small part of at most three entries |
 | PDF | The file from its start, in parts of 64 KB to 1 MB, until the library finds the text that identifies an Adobe Illustrator document |
-| PNG, TIFF and asar | The start, and the headers that the start points to |
+| PNG, TIFF, ASF and asar | The start, and the headers that the start points to |
 | Apple disk images | The start, and the last 512 bytes |
 | ISO disc images, and files that the library does not know | The first 4 KB, and 6 bytes at an offset of 32 KB |
 
@@ -155,9 +155,10 @@ The parameter `matching:` is optional.
 - Replace `getFor(data:)` with `detect(in:)`, and `getFor(type:)` with `all(for:)`. Version 3 does not have the old functions.
 - Replace `getBytesCountFor(type:)` and `getBytesCountFor(types:)` with `minimumPrefixBytes(for:)`. Version 3 does not have the old functions.
 - If your code moves a `FileHandle` back to its start after a detection, remove that step. In version 2, a detection changed the offset of the handle. In version 3, the offset stays the same.
-- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG and the group `image`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
+- If your code uses `dataRequirement(for:)`, prepare it for new values. The result is now `.fullFile` for PNG, APNG, DNG, ARW, NEF, TIFF, PDF, ZIP, DMG, ASF and the groups `image`, `audio` and `video`. The prefix is longer for MKV, WebM, M3U, MPD, ISM, XML, MP3, MP4, 3GP, JPEG and some other types. In version 2, the prefix was too short for some files, or it gave a type that was too general.
 - If your code has a `switch` over all cases of `FileTypeExtension` or `FileTypeMIMEGroup`, add an `@unknown default` case. A later version can then add file types, and your code still compiles.
 - If your code detects a file from its first bytes only, use the new values of `dataRequirement(for:)`. The library now needs more bytes for BMP, GIF, EXE, bzip2, ARJ, SQLite, Monkey's Audio and MPEG transport streams, and the full file for DMG. In version 2, some texts and tar archives had one of these types by mistake.
+- If your code looks for the type `asf`, also look for `wma` and `wmv`. A file with audio now has the type `wma`, and a file with video has the type `wmv`.
 - If your code passes `matching:`, a file with a type in another group now always gives `nil`. In version 2, a search for videos returned `mp4` for a HEIC image.
 
 ## Supported file types
@@ -181,7 +182,7 @@ The parameter `matching:` is optional.
 - [`arrow`](https://arrow.apache.org) - Apache Arrow data file
 - [`arw`](https://en.wikipedia.org/wiki/Raw_image_format#ARW) - Raw image from a Sony camera ([image details](https://freewebptojpg.com/mime/image/sony-arw))
 - [`asar`](https://github.com/electron/asar) - Asar archive, which Electron apps use
-- [`asf`](https://en.wikipedia.org/wiki/Advanced_Systems_Format) - Advanced Systems Format (ASF) file, such as WMA audio or WMV video
+- [`asf`](https://en.wikipedia.org/wiki/Advanced_Systems_Format) - Advanced Systems Format (ASF) file without a known audio or video stream
 - [`avi`](https://en.wikipedia.org/wiki/Audio_Video_Interleave) - Audio Video Interleave (AVI) video
 - [`avif`](<https://en.wikipedia.org/wiki/AV1#AV1_Image_File_Format_(AVIF)>) - AV1 Image File Format (AVIF) image ([image details](https://freewebptojpg.com/mime/image/avif))
 - [`avro`](https://avro.apache.org) - Apache Avro data file
@@ -336,6 +337,8 @@ The parameter `matching:` is optional.
 - [`wav`](https://en.wikipedia.org/wiki/WAV) - Waveform (WAV) audio, also in the forms RF64 and BW64 for files larger than 4 GB
 - [`webm`](https://en.wikipedia.org/wiki/WebM) - WebM video
 - [`webp`](https://en.wikipedia.org/wiki/WebP) - WebP image ([image details](https://freewebptojpg.com/mime/image/webp))
+- [`wma`](https://en.wikipedia.org/wiki/Windows_Media_Audio) - Windows Media Audio (WMA), or other audio in an ASF file
+- [`wmv`](https://en.wikipedia.org/wiki/Windows_Media_Video) - Windows Media Video (WMV), or other video in an ASF file
 - [`woff`](https://en.wikipedia.org/wiki/Web_Open_Font_Format) - Web Open Font Format (WOFF) font
 - [`woff2`](https://en.wikipedia.org/wiki/Web_Open_Font_Format) - Web Open Font Format 2 (WOFF2) font
 - [`wv`](https://en.wikipedia.org/wiki/WavPack) - WavPack audio

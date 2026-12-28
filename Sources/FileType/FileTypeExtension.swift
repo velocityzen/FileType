@@ -49,7 +49,9 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case arw
     /// An asar archive, which Electron apps use.
     case asar
-    /// An Advanced Systems Format (ASF) file, such as WMA audio or WMV video.
+    /// An Advanced Systems Format (ASF) file without an audio or video stream that the library knows.
+    ///
+    /// ASF files with audio are ``wma``, and ASF files with video are ``wmv``.
     case asf
     /// Audio Video Interleave (AVI) video.
     case avi
@@ -388,6 +390,10 @@ public enum FileTypeExtension: CaseIterable, Sendable {
     case webm
     /// A WebP image.
     case webp
+    /// Windows Media Audio (WMA), or other audio in an ASF file.
+    case wma
+    /// Windows Media Video (WMV), or other video in an ASF file.
+    case wmv
     /// A Web Open Font Format (WOFF) font.
     case woff
     /// A Web Open Font Format 2 (WOFF2) font.

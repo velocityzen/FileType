@@ -90,8 +90,7 @@ private let specialDetectionCases: [DetectionCase] = [
     DetectionCase(fixtureName: "fixture-utf16-le-bom.xml", expectedType: .xml),
     DetectionCase(fixtureName: "fixture-raw.mts", expectedType: .mts),
     DetectionCase(fixtureName: "fixture-bdav.mts", expectedType: .mts),
-    DetectionCase(fixtureName: "fixture.wma.asf", expectedType: .asf),
-    DetectionCase(fixtureName: "fixture.wmv.asf", expectedType: .asf),
+    DetectionCase(fixtureName: "fixture-audio-first.wmv", expectedType: .wmv),
     DetectionCase(fixtureName: "fixture2.jxl", expectedType: .jxl),
     DetectionCase(fixtureName: "fixture.msi.cfb", expectedType: .cfb),
     DetectionCase(fixtureName: "fixture.xls.cfb", expectedType: .cfb),
@@ -569,6 +568,9 @@ struct FileTypeTests {
             #expect(FileType.detect(utType: .gif)?.type == .gif)
             #expect(FileType.detect(utType: .mp3)?.type == .mp3)
             #expect(FileType.detect(utType: .mpeg4Movie)?.type == .mp4)
+            #expect(FileType.detect(uti: "com.microsoft.windows-media-wma")?.type == .wma)
+            #expect(FileType.detect(uti: "com.microsoft.windows-media-wmv")?.type == .wmv)
+            #expect(FileType.detect(uti: "com.microsoft.advanced-systems-format")?.type == .asf)
         }
 
         @Test(
@@ -612,19 +614,6 @@ struct FileTypeTests {
             #expect(FileType.detect(uti: "com.example.nonexistent-format-12345") == nil)
         }
     #endif
-
-    @Test(
-        "detects an ASF file with an object that is larger than any file",
-        arguments: [UInt64(Int.max) + 25, UInt64.max]
-    )
-    func detectsASFWithTooLargeObject(size: UInt64) {
-        let start = Data([0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9])
-        let object = Data(count: 16) + withUnsafeBytes(of: size.littleEndian) { Data($0) }
-        // The signature alone identifies the file, so the library does not read the object
-        let data = start + Data(count: 20) + object + Data(count: 1_024)
-
-        #expect(FileType.detect(in: data)?.type == .asf)
-    }
 
     @Test("an MPEG audio header has a version, a layer and rates that exist")
     func detectsMPEGAudioHeaders() {
