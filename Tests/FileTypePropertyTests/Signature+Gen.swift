@@ -18,6 +18,17 @@
             return bytes
         }
 
+        /// The bytes that each file with the signature has, with their offsets.
+        ///
+        /// The list does not include the parts of `any`, because a file needs only one of them.
+        var necessaryBytes: [(bytes: [UInt8], offset: Int)] {
+            switch self {
+                case .bytes(let part, let offset): [(part, offset)]
+                case .all(let parts): parts.flatMap(\.necessaryBytes)
+                case .byte, .bits, .size, .any: []
+            }
+        }
+
         /// Writes bytes that match the signature into an array.
         private func place(in bytes: inout [UInt8], _ tc: TestCase) throws {
             switch self {

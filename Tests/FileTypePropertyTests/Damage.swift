@@ -55,8 +55,8 @@
 
         /// A generator for any kind of damage.
         static let any: Gen<Damage> = Gen { tc in
-            // Most important bytes are at the start of a file. The second range is larger than any
-            // sample, so it reaches the end of the file.
+            // Most important bytes are at the start of a file. The second range is larger than most
+            // samples, so it reaches the end of the file.
             let position = Gen<Int>.oneOf(.int(in: 0...300), .int(in: 0...100_000))
             let place = try tc.draw(position)
             switch try tc.draw(.int(in: 0...4)) {

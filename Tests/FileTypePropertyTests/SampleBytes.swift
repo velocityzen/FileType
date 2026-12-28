@@ -9,15 +9,19 @@
 
     /// Random files for the property tests.
     enum SampleBytes {
-        /// The size of the largest sample, in bytes. Only a few formats need more than this, and
-        /// those also have a definition for the start of the file.
-        static let largestSize = 65_536
+        /// The number of bytes at the start of a fixture that are enough for most types.
+        private static let startSize = 65_536
 
-        /// The start of each fixture, with its name.
+        /// The start of each fixture, with its name. If the start does not have the type of the
+        /// fixture, this is the whole fixture.
         static let fixtures: [String: Data] = Dictionary(
             uniqueKeysWithValues: Fixtures.names.compactMap { name in
                 // This copies the bytes, so that a sample is not a slice of a larger file
-                (try? Fixtures.data(named: name)).map { (name, Data($0.prefix(largestSize))) }
+                (try? Fixtures.data(named: name)).map { file in
+                    let start = Data(file.prefix(startSize))
+                    let isEnough = FileType.detect(in: start) == FileType.detect(in: file)
+                    return (name, isEnough ? start : Data(file))
+                }
             }
         )
 

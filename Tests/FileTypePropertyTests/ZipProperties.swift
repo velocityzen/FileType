@@ -41,6 +41,27 @@
             }
         }
 
+        /// Each MIME type of a document gives its type, in uppercase and in lowercase letters, and
+        /// with white space after it.
+        /// Safety. Model: the definition of the document.
+        @Test(.hegel(testCases: 1_000))
+        func eachFormOfTheMIMETypeCounts() throws {
+            try property { tc in
+                let document = try tc.draw(.element(of: ZipDocument.all), named: "document")
+                let name = try tc.draw(.element(of: document.mimeTypes), named: "MIME type")
+                let isUppercase = try tc.draw(.bool(), named: "is uppercase")
+                let end = try tc.draw(.element(of: ["", "\n", "\r\n", " "]), named: "end")
+                let entry = ZipArchive.Entry(
+                    "mimetype",
+                    (isUppercase ? name.uppercased() : name) + end,
+                    isDeflated: try tc.draw(.bool(), named: "is deflated")
+                )
+                #expect(
+                    FileType.detect(in: ZipArchive([entry]).bytes)?.type == document.fileType.type
+                )
+            }
+        }
+
         /// One entry of an archive, by what it says about the archive.
         enum Part: Sendable {
             case mimeType(FileTypeExtension?, isDeflated: Bool)
@@ -148,14 +169,20 @@
             Gen<String>.string(count: 0...20).map { "other/" + $0 }
         )
 
-        /// Comments of each length, and some of them have the signature of the last record. In a
-        /// comment of 65,534 bytes, one of these is a complete record that ends with the file. Such
-        /// a file has two correct readings, so that length is not in the list.
+        /// Comments of each length, and some of them have the signature of the last record many times.
+        ///
+        /// In such a comment, the length of each false record is 0x4B50, from the letters `PK`. If
+        /// one of these records ends with the file, the file has two correct readings. This is so
+        /// for each fourth length from 19,302, so the comment is then one byte shorter.
         private static let comment = Gen<[UInt8]>.oneOf(
             .bytes(count: 0...40),
             Gen { tc in
-                let count = try tc.draw(.element(of: [1, 21, 22, 490, 65_533, 65_535]))
-                return (0..<count).map { [0x50, 0x4B, 0x05, 0x06][$0 % 4] }
+                let length = try tc.draw(.int(in: 1...65_535))
+                let shortest = 22 + 0x4B50
+                let isRecord = length >= shortest && (length - shortest) % 4 == 0
+                return (0..<(isRecord ? length - 1 : length)).map {
+                    [0x50, 0x4B, 0x05, 0x06][$0 % 4]
+                }
             }
         )
     }

@@ -12,27 +12,71 @@
     @Suite("Detection properties", .hegel)
     struct DetectionProperties {
         /// The same bytes give the same type from `Data`, from a slice, from a URL and from a file
-        /// handle at any offset.
+        /// handle at any offset, in a search for all types and in a search in some groups.
         /// Safety. Differential: the search in `Data`.
         @Test(.hegel(testCases: 1_000))
         func eachSourceGivesTheSameType() throws {
             try property(reaching: ["known", "unknown"]) { tc in
                 let bytes = try SampleBytes.draw(tc)
                 let before = try tc.draw(.int(in: 0...20), named: "bytes before the slice")
+                let after = try tc.draw(.bytes(count: 0...600), named: "bytes after the slice")
                 let offset = try tc.draw(.int(in: 0...100_000), named: "offset of the handle")
+                let groups = try tc.draw(
+                    .optional(.array(of: .element(of: FileTypeMIMEGroup.allCases), count: 0...4)),
+                    named: "groups"
+                )
+                let detect = { (data: Data) in
+                    groups.map { FileType.detect(in: data, matching: $0) }
+                        ?? FileType.detect(in: data)
+                }
 
-                let type = FileType.detect(in: bytes)
-                let slice = (Data(repeating: 0xFF, count: before) + bytes).dropFirst(before)
-                #expect(FileType.detect(in: slice) == type)
+                let type = detect(bytes)
+                let longer = Data(repeating: 0xFF, count: before) + bytes + after
+                #expect(detect(longer.dropFirst(before).prefix(bytes.count)) == type)
                 try withTemporaryFile(bytes) { url in
-                    #expect(FileType.read(from: url) == .success(type))
+                    #expect(FileType.read(from: url, matching: groups) == .success(type))
                     let fileHandle = try FileHandle(forReadingFrom: url)
                     defer { try? fileHandle.close() }
                     try fileHandle.seek(toOffset: UInt64(offset))
-                    #expect(FileType.read(from: fileHandle) == .success(type))
-                    #expect(try fileHandle.offset() == UInt64(offset))
+                    #expect(FileType.read(from: fileHandle, matching: groups) == .success(type))
                 }
                 try tc.event(type == nil ? "unknown" : "known")
+            }
+        }
+
+        /// A detection does not change the offset of a file handle. Safety. Invariant.
+        @Test(.hegel(testCases: 500))
+        func aFileHandleKeepsItsOffset() throws {
+            try property { tc in
+                let bytes = try SampleBytes.draw(tc)
+                let offset = try tc.draw(.int(in: 0...100_000), named: "offset of the handle")
+                try withTemporaryFile(bytes) { url in
+                    let fileHandle = try FileHandle(forReadingFrom: url)
+                    defer { try? fileHandle.close() }
+                    try fileHandle.seek(toOffset: UInt64(offset))
+                    _ = FileType.read(from: fileHandle)
+                    #expect(try fileHandle.offset() == UInt64(offset))
+                }
+            }
+        }
+
+        /// The part of a file that the library states for its type gives this type.
+        /// Safety. Differential: the search in the whole file.
+        @Test(.hegel(testCases: 5_000))
+        func theStatedPrefixIsEnough() throws {
+            try property(reaching: ["prefix", "full file"]) { tc in
+                let bytes = try SampleBytes.draw(tc)
+                // For a file with an ID3 header, the prefix is not enough
+                guard let type = FileType.detect(in: bytes), !bytes.starts(with: Data("ID3".utf8))
+                else {
+                    return
+                }
+                switch FileType.dataRequirement(for: type.type) {
+                    case .prefix(let count):
+                        #expect(FileType.detect(in: bytes.prefix(count)) == type)
+                        try tc.event("prefix")
+                    case .fullFile: try tc.event("full file")
+                }
             }
         }
 
@@ -45,16 +89,23 @@
                 let bytes = try SampleBytes.draw(tc)
                 // The shortest part that a check reads one by one is a PNG chunk of 12 bytes. The
                 // other parts are read at most four times.
+                // The 200 short reads are for small files. The search reads the first 512 bytes again
+                // after each of the 16 ID3 headers and footers that it can skip. That costs as much as
+                // 136 short reads.
                 let limit = ByteReader.minimumCost * (bytes.count / 12 + 200) + 4 * bytes.count
+                let lastRead = max(bytes.count, ByteReader.minimumCost)
+                let reader = ByteReader(bytes, limit: limit + lastRead)
 
                 let type = FileTypeDefinition.all.type(
                     of: ByteSection(ByteReader(bytes, limit: .max))
                 )
-                let limited = FileTypeDefinition.all.type(
-                    of: ByteSection(ByteReader(bytes, limit: limit))
-                )
+                let limited = FileTypeDefinition.all.type(of: ByteSection(reader))
                 #expect(throws: Never.self) { try type.get() }
                 #expect(limited == type)
+                // The type can be the same although a read went over the limit. After such a read,
+                // too little of the limit is left to read the whole file.
+                let isWithinLimit = (try? reader.read(at: 0, count: bytes.count).get()) != nil
+                #expect(isWithinLimit)
 
                 let isChecked = FileTypeDefinition.all.contains {
                     $0.requirement == .fullFile && $0.signature.matches(bytes.bytes)
@@ -72,16 +123,21 @@
         func anID3HeaderKeepsTheType() throws {
             try property(reaching: ["audio", "other", "unknown"]) { tc in
                 let bytes = try SampleBytes.draw(tc)
-                let count = try tc.draw(.int(in: 1...3), named: "headers")
-                let hasFooter = try tc.draw(.bool(), named: "footer")
+                // After a header, a footer at the start of the file belongs to this header
+                try tc.assume(!bytes.starts(with: Data("3DI".utf8)))
+                // The library skips 16 headers and footers, and the file can have its own headers
+                let maximumCount = bytes.starts(with: Data("ID3".utf8)) ? 3 : 8
+                let footers = try tc.draw(
+                    .array(of: .bool(), count: 1...maximumCount),
+                    named: "headers, by whether they have a footer"
+                )
                 let size = try tc.draw(
                     .oneOf(.element(of: [0, 1, 127, 128, 16_383, 16_384]), .int(in: 0...40_000)),
                     named: "size"
                 )
                 let fill = try tc.draw(.bytes(count: 1...16), named: "content")
-                let version =
-                    [UInt8(try tc.draw(.int(in: 1...0x1F), named: "version"))]
-                    + (try tc.draw(.bytes(count: 2...2), named: "revision and flags"))
+                let version: UInt8 = try tc.draw(.integer(in: 1...0x1F), named: "version")
+                let flags = try tc.draw(.bytes(count: 2...2), named: "revision and flags")
                 // A signature far from the start of a file can be inside the header
                 let inside = try tc.draw(
                     .optional(.element(of: FileTypeDefinition.all)),
@@ -90,10 +146,9 @@
                 let signature = try inside?.signature.draw(tc).dropFirst(10) ?? []
 
                 let content = (signature + (0..<size).map { fill[$0 % fill.count] }).prefix(size)
-                let sizeBytes = [21, 14, 7, 0].map { UInt8(size >> $0 & 0x7F) }
-                let header = Data("ID3".utf8) + version + sizeBytes + content
-                let footer = hasFooter ? Data("3DI".utf8) + version + sizeBytes : Data()
-                let headers = Data((0..<count).map { _ in header + footer }.joined())
+                let header = id3Part("ID3", version: version, flags: flags, size: size) + content
+                let footer = id3Part("3DI", version: version, flags: flags, size: size)
+                let headers = footers.reduce(Data()) { $0 + header + ($1 ? footer : Data()) }
 
                 let type = FileType.detect(in: bytes)
                 #expect(FileType.detect(in: headers + bytes) == type)
@@ -103,12 +158,69 @@
             }
         }
 
-        /// The bytes that a signature describes have it. If no check is necessary, the type is that
-        /// of the definition, or of an earlier definition.
+        /// A part is no ID3 header if its version is not valid, or if it is longer than the file. The
+        /// library does not skip it, so the audio after it does not count.
+        /// Safety. Rejection.
+        @Test(.hegel(testCases: 1_000))
+        func aWrongID3HeaderHidesTheType() throws {
+            try property(reaching: ["wrong version", "too long"]) { tc in
+                let count = try tc.draw(.int(in: 0...2_000), named: "bytes of content")
+                let flags = try tc.draw(.bytes(count: 2...2), named: "revision and flags")
+                let audio = Data("fLaC".utf8)
+                let isTooLong = try tc.draw(.bool(), named: "is too long")
+                let version: UInt8 = try tc.draw(
+                    isTooLong
+                        ? .integer(in: 1...0x1F) : .oneOf(.just(0), .integer(in: 0x20...0xFF)),
+                    named: "version"
+                )
+                let size = try tc.draw(
+                    isTooLong ? .int(in: count + audio.count + 1...0xFFF_FFFF) : .just(count),
+                    named: "size"
+                )
+                let header = id3Part("ID3", version: version, flags: flags, size: size)
+                let file = header + Data(count: count) + audio
+
+                let section = ByteSection(ByteReader(file))
+                #expect(FileTypeDefinition.all.type(of: section) == .success(nil))
+                try tc.event(isTooLong ? "too long" : "wrong version")
+            }
+        }
+
+        /// Returns an ID3 footer, or an ID3 header without its content.
+        private func id3Part(_ name: String, version: UInt8, flags: [UInt8], size: Int) -> Data {
+            // Each byte of the size uses only seven bits
+            Data(name.utf8) + [version] + flags
+                + [21, 14, 7, 0].map { UInt8(size >> $0 & 0x7F) }
+        }
+
+        /// Bytes with one wrong byte in a necessary part of a signature do not have the signature.
+        /// Safety. Rejection.
+        @Test(.hegel(testCases: 3_000))
+        func oneWrongByteIsNoSignature() throws {
+            let signatures = FileTypeDefinition.all.map(\.signature)
+                .filter { !$0.necessaryBytes.isEmpty }
+            try property { tc in
+                let signature = try tc.draw(.element(of: signatures), named: "signature")
+                let part = try tc.draw(.element(of: signature.necessaryBytes), named: "part")
+                let place = try tc.draw(.int(in: 0...part.bytes.count - 1), named: "wrong byte")
+                let change: UInt8 = try tc.draw(.integer(in: 1...255), named: "changed bits")
+                let rest = try tc.draw(.bytes(count: 0...40), named: "rest")
+
+                var bytes = try signature.draw(tc) + rest
+                bytes[part.offset + place] ^= change
+                let hasSignature = signature.matches(bytes.span.bytes)
+                #expect(!hasSignature)
+            }
+        }
+
+        /// The bytes that a signature describes have it. The type is that of the first definition
+        /// that has the signature and recognizes the file.
         /// Safety. Model: the definitions one by one.
         @Test(.hegel(testCases: 3_000))
         func signaturesGiveTheirType() throws {
-            try property(reaching: ["this definition", "an earlier definition"]) { tc in
+            try property(reaching: [
+                "this definition", "an earlier definition", "a check decides",
+            ]) { tc in
                 let definitions = FileTypeDefinition.all
                 let index = try tc.draw(.int(in: 0...definitions.count - 1), named: "definition")
                 let definition = definitions[index]
@@ -130,17 +242,20 @@
 
                 let section = ByteSection(ByteReader(Data(bytes)))
                 let type = try definitions.type(of: section).get()
+                let found = definitions.filter { $0.signature.matches(bytes.span.bytes) }
+                    .compactMap { try? $0.type(of: section).get() }
+                #expect(type == found.first)
                 // A tar header has a checksum, but its definition reads no more than the signature
                 // needs
                 if definition.requirement == .prefix(definition.signature.length),
                     definition.types.first?.type != .tar
                 {
                     #expect(try [definition].type(of: section).get() == definition.types.first)
-                    let earlier = definitions[...index].flatMap(\.types)
-                    #expect(type.map(earlier.contains) == true)
                     try tc.event(
                         type == definition.types.first ? "this definition" : "an earlier definition"
                     )
+                } else {
+                    try tc.event("a check decides")
                 }
             }
         }
