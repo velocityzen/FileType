@@ -99,6 +99,32 @@ struct FileTests {
         )
     }
 
+    @Test("a closed file handle is an error and does not stop the process")
+    func closedFileHandle() throws {
+        let fileHandle = try FileHandle(forReadingFrom: image)
+        try fileHandle.close()
+        let error = FileTypeReadError(reason: "the file handle is not open", code: .EBADF)
+        #expect(FileType.read(from: fileHandle) == .failure(error))
+        #expect(FileType.read(from: fileHandle, matching: [.image]) == .failure(error))
+    }
+
+    @Test("the handle of a descriptor that is not open is an error")
+    func unknownDescriptor() {
+        // The system permits far fewer open files
+        let fileHandle = FileHandle(fileDescriptor: .max, closeOnDealloc: false)
+        #expect(
+            FileType.read(from: fileHandle)
+                == .failure(FileTypeReadError(reason: "the file handle is not open", code: .EBADF))
+        )
+    }
+
+    @Test("a closed pipe is an error and does not stop the process")
+    func closedPipe() throws {
+        let fileHandle = Pipe().fileHandleForReading
+        try fileHandle.close()
+        #expect(throws: FileTypeReadError.self) { try FileType.read(from: fileHandle).get() }
+    }
+
     @Test("the description of an error can follow the path of the file")
     func descriptionOfAnError() {
         let error = FileTypeReadError(reason: "permission denied", code: .EACCES)

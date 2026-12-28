@@ -69,16 +69,33 @@ extension FileType {
     ///   - fileHandle: A handle to a file that is open for reading. The function does not close it.
     ///   - groups: The MIME groups to look for, or `nil` to look for all types. If the array is
     ///     empty, the type is always `nil`.
-    /// - Returns: The type, or `nil` if the library does not know it. If the handle does not belong
-    ///   to a file, or the system cannot read the file, the result is a failure with the
+    /// - Returns: The type, or `nil` if the library does not know it. If the handle is closed or does
+    ///   not belong to a file, or the system cannot read the file, the result is a failure with the
     ///   reason. For example, a pipe is not a file.
     public static func read(
         from fileHandle: FileHandle,
         matching groups: [FileTypeMIMEGroup]? = nil
     ) -> Result<FileType?, FileTypeReadError> {
-        ByteReader.file(descriptor: fileHandle.fileDescriptor)
+        descriptor(of: fileHandle)
+            .flatMap { ByteReader.file(descriptor: $0) }
             .flatMap { reader in type(of: reader, matching: groups, isComplete: true) }
             .mapError(FileTypeReadError.init)
+    }
+
+    /// Returns the descriptor of a file handle, or a failure if the handle is closed.
+    ///
+    /// If a handle is closed, its property `fileDescriptor` stops the process. The function
+    /// `offset()` throws an error instead, so this function calls it first.
+    private static func descriptor(of fileHandle: FileHandle) -> Result<Int32, ByteReaderError> {
+        Result { try fileHandle.offset() }
+            .map { _ in fileHandle.fileDescriptor }
+            .mapError { error in
+                let systemError = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
+                // A pipe has no offset, also if it is open
+                return systemError?.code == Int(ESPIPE)
+                    ? .unreadable("it is not a file")
+                    : .unreadable("the file handle is not open", code: .EBADF)
+            }
     }
 
     /// Returns the type of a file that a reader gives.
