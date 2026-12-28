@@ -125,7 +125,7 @@ extension FileTypeDefinition {
     /// - Parameter file: The file to read. Its first bytes must match the signature.
     /// - Returns: The type, or `nil` if the check does not recognize the file. The result is a
     ///   failure only if the system cannot read the file.
-    fileprivate func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
+    func type(of file: ByteSection) -> Result<FileType?, ByteReaderError> {
         switch decision {
             case .signature: .success(types.first)
             case .check(_, let check):
@@ -153,90 +153,30 @@ extension [FileTypeDefinition] {
     /// Returns the type from the first definition that matches the start of a file.
     private func firstMatch(in file: ByteSection) -> Result<FileType?, ByteReaderError> {
         file.decode(at: 0, upTo: FileTypeDefinition.longestSignatureLength) { start in
-            // This is a loop because a closure cannot capture the span
-            for definition in self where definition.signature.matches(start) {
-                switch definition.type(of: file) {
-                    case .success(nil): continue
-                    case let result: return result
-                }
-            }
-            return .success(nil)
-        }
-        .flatMap(\.self)
-    }
-}
-
-extension FileTypeDefinition {
-    /// Returns the type of a file if it is in one of the MIME groups.
-    ///
-    /// The result is the type that a search with all definitions finds, or `nil` if that type is
-    /// not in the groups. For example, a HEIC image also matches the general definition of MP4, but
-    /// a search for videos does not find it.
-    ///
-    /// This function first uses only the definitions that can find a type in the groups. If one of
-    /// them finds such a type, the function also uses the other definitions that come before it. So
-    /// a file that is not in the groups rarely needs more than its first bytes.
-    ///
-    /// - Parameters:
-    ///   - file: The file to read.
-    ///   - groups: The MIME groups to look for.
-    /// - Returns: The type, or `nil` if the type is not known or not in the groups. The result is a
-    ///   failure only if the system cannot read the file.
-    static func type(
-        of file: ByteSection,
-        in groups: [FileTypeMIMEGroup]
-    ) -> Result<FileType?, ByteReaderError> {
-        file.contentAfterID3Header()
-            .flatMap { content in firstMatch(in: content ?? file, groups: groups) }
-    }
-
-    /// Returns the type from the first definition that matches the start of a file, if it is in one
-    /// of the MIME groups.
-    private static func firstMatch(
-        in file: ByteSection,
-        groups: [FileTypeMIMEGroup]
-    ) -> Result<FileType?, ByteReaderError> {
-        file.decode(at: 0, upTo: longestSignatureLength) { start in
-            // These are loops because a closure cannot capture the span
-            for position in positions(for: groups) where all[position].signature.matches(start) {
-                switch all[position].type(of: file) {
-                    case .success(nil): continue
-                    case .success(let type?) where groups.contains(type.mimeGroup):
-                        return hasOtherType(file, start: start, before: position, groups: groups)
-                            .map { $0 ? nil : type }
-                    // The file has a type in another group
-                    case .success: return .success(nil)
-                    case .failure(let error): return .failure(error)
-                }
-            }
-            return .success(nil)
+            firstMatch(in: file, start: start, before: endIndex)
         }
         .flatMap(\.self)
     }
 
-    /// Returns a Boolean value that indicates whether an earlier definition finds a type that is
-    /// not in the MIME groups.
+    /// Returns the type from the first definition that matches the start of a file.
     ///
     /// - Parameters:
     ///   - file: The file to read.
     ///   - start: The first bytes of the file.
-    ///   - position: The position in ``all`` of the definition that found a type in the groups. The
-    ///     earlier definitions for types in the groups did not match the file.
-    ///   - groups: The MIME groups to look for.
-    private static func hasOtherType(
-        _ file: ByteSection,
+    ///   - end: The position of the first definition that this function does not use.
+    func firstMatch(
+        in file: ByteSection,
         start: RawSpan,
-        before position: Int,
-        groups: [FileTypeMIMEGroup]
-    ) -> Result<Bool, ByteReaderError> {
-        for definition in all[..<position]
-        where definition.signature.matches(start) && !definition.canFindType(in: groups) {
-            switch definition.type(of: file) {
+        before end: Int
+    ) -> Result<FileType?, ByteReaderError> {
+        // This is a loop because a closure cannot capture the span. It uses positions, because a
+        // loop over a slice of the array retains and releases each definition.
+        for position in startIndex..<end where self[position].signature.matches(start) {
+            switch self[position].type(of: file) {
                 case .success(nil): continue
-                case .success: return .success(true)
-                case .failure(let error): return .failure(error)
+                case let result: return result
             }
         }
-        return .success(false)
+        return .success(nil)
     }
 }

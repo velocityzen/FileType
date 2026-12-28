@@ -86,7 +86,7 @@ extension FileType {
         matching groups: [FileTypeMIMEGroup]?
     ) -> Result<FileType?, ByteReaderError> {
         let file = ByteSection(reader)
-        return groups.map { FileTypeDefinition.type(of: file, in: $0) }
+        return groups.map { GroupCandidate.candidates(for: $0).type(of: file) }
             ?? FileTypeDefinition.all.type(of: file)
     }
 }

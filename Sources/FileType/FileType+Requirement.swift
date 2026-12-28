@@ -75,7 +75,7 @@ extension FileType {
     /// - Returns: The part of the file to pass to
     ///   ``detect(in:matching:)-(_,[FileTypeMIMEGroup])``.
     public static func dataRequirement(for groups: [FileTypeMIMEGroup]) -> FileTypeDataRequirement {
-        FileTypeDefinition.definitions(for: groups).requirement
+        GroupCandidate.candidates(for: groups).map(\.definition).requirement
     }
 
     /// Returns the number of bytes at the start of a file that can rule out a type.
@@ -123,7 +123,7 @@ extension FileType {
     /// - Parameter groups: The MIME groups that you want to rule out.
     /// - Returns: The number of bytes.
     public static func minimumPrefixBytes(for groups: [FileTypeMIMEGroup]) -> Int {
-        FileTypeDefinition.definitions(for: groups).minimumPrefixLength
+        GroupCandidate.candidates(for: groups).map(\.definition).minimumPrefixLength
     }
 }
 

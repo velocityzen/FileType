@@ -47,7 +47,7 @@ struct CheckTests {
             }
             return .success(())
         }
-        #expect(FileTypeDefinition.type(of: ByteSection(reader), in: [.image]) == .success(nil))
+        #expect(FileType.type(of: reader, matching: [.image]) == .success(nil))
         #expect(readBytes < 4_096)
     }
 
