@@ -99,30 +99,37 @@ struct FileTests {
         )
     }
 
-    @Test("a closed file handle is an error and does not stop the process")
-    func closedFileHandle() throws {
-        let fileHandle = try FileHandle(forReadingFrom: image)
-        try fileHandle.close()
-        let error = FileTypeReadError(reason: "the file handle is not open", code: .EBADF)
-        #expect(FileType.read(from: fileHandle) == .failure(error))
-        #expect(FileType.read(from: fileHandle, matching: [.image]) == .failure(error))
+    @Test("the handle of a folder is an error")
+    func handleOfAFolder() {
+        let descriptor = open(Fixtures.directory.path(percentEncoded: false), O_RDONLY)
+        let fileHandle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        #expect(
+            FileType.read(from: fileHandle)
+                == .failure(FileTypeReadError(reason: "it is not a file"))
+        )
     }
 
-    @Test("the handle of a descriptor that is not open is an error")
-    func unknownDescriptor() {
-        // The system permits far fewer open files
-        let fileHandle = FileHandle(fileDescriptor: .max, closeOnDealloc: false)
+    private static let closedHandles: [@Sendable () throws -> FileHandle] = [
+        { try FileHandle(forReadingFrom: Fixtures.url(named: "fixture.jpg")) },
+        { Pipe().fileHandleForReading },
+        // The system permits far fewer open files, so this descriptor is never open
+        { FileHandle(fileDescriptor: .max, closeOnDealloc: false) },
+    ]
+
+    @Test(
+        "a closed file handle is an error and does not stop the process",
+        arguments: closedHandles.indices,
+        [0, EPERM, ESPIPE, ENOENT]
+    )
+    func closedFileHandle(position: Int, earlierError: Int32) throws {
+        let fileHandle = try Self.closedHandles[position]()
+        try? fileHandle.close()
+        // Foundation can give this code as the reason, although another call caused it
+        errno = earlierError
         #expect(
             FileType.read(from: fileHandle)
                 == .failure(FileTypeReadError(reason: "the file handle is not open", code: .EBADF))
         )
-    }
-
-    @Test("a closed pipe is an error and does not stop the process")
-    func closedPipe() throws {
-        let fileHandle = Pipe().fileHandleForReading
-        try fileHandle.close()
-        #expect(throws: FileTypeReadError.self) { try FileType.read(from: fileHandle).get() }
     }
 
     @Test("the description of an error can follow the path of the file")

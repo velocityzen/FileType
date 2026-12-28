@@ -84,18 +84,14 @@ extension FileType {
 
     /// Returns the descriptor of a file handle, or a failure if the handle is closed.
     ///
-    /// If a handle is closed, its property `fileDescriptor` stops the process. The function
-    /// `offset()` throws an error instead, so this function calls it first.
+    /// If a handle is closed, its property `fileDescriptor` stops the process. A read throws an
+    /// error instead, so this function first reads zero bytes. This does not change the offset, and
+    /// it does not wait for data in a pipe.
     private static func descriptor(of fileHandle: FileHandle) -> Result<Int32, ByteReaderError> {
-        Result { try fileHandle.offset() }
+        Result { try fileHandle.read(upToCount: 0) }
             .map { _ in fileHandle.fileDescriptor }
-            .mapError { error in
-                let systemError = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
-                // A pipe has no offset, also if it is open
-                return systemError?.code == Int(ESPIPE)
-                    ? .unreadable("it is not a file")
-                    : .unreadable("the file handle is not open", code: .EBADF)
-            }
+            // For a closed handle, Foundation gives the code of an earlier error of the system
+            .mapError { _ in .unreadable("the file handle is not open", code: .EBADF) }
     }
 
     /// Returns the type of a file that a reader gives.
