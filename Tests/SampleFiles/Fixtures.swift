@@ -1,6 +1,10 @@
 import Foundation
 
 /// The sample files in `Tests/Fixtures`.
+///
+/// Each client of the package downloads these files, so they must be small. The samples for MTS, CR2,
+/// FLIF and GLB, and `fixture.sub.mpg`, have only the first 128 KB of the original file. Do not
+/// shorten ZIP archives, PDF files or disk images, because the library also reads their end.
 package enum Fixtures {
     /// The folder that contains the sample files.
     package static let directory =
